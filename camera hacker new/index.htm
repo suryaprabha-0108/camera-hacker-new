@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d12">
+  <meta name="description" content="CAMERA HACKER — a futuristic browser game project.">
+  <title>CAMERA HACKER</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="home-screen">
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="Camera Hacker home">
+        <span class="wordmark-icon" aria-hidden="true"></span>
+        <span>G0331 <span class="wordmark-divider">/</span> SYSTEM</span>
+      </a>
+      <span class="system-status"><span class="status-dot"></span> SYSTEM ONLINE</span>
+    </header>
+
+    <section class="hero" aria-labelledby="main-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> DIGITAL SHADOWS. CLEAR SIGNAL.</p>
+        <h1 id="main-title">CAMERA<br><span>HACKER</span></h1>
+        <p class="intro">
+          Step into the signal. A new world is coming online.
+        </p>
+
+        <div class="actions">
+          <button class="button button-primary" id="start-button" type="button">
+            <span>START GAME</span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="button button-secondary" id="how-to-play-button" type="button">
+            HOW TO PLAY
+          </button>
+        </div>
+        <p class="phase-note">PHASE 01 <span>/</span> HOME SCREEN</p>
+        <p class="message" id="game-message" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="visual" aria-hidden="true">
+        <div class="visual-grid"></div>
+        <div class="scan-ring scan-ring-outer"></div>
+        <div class="scan-ring scan-ring-middle"></div>
+        <div class="scan-ring scan-ring-inner"></div>
+        <div class="scan-crosshair"></div>
+        <div class="scan-center"><span></span></div>
+        <span class="visual-label label-top">SIGNAL // 03.31</span>
+        <span class="visual-label label-bottom">CAM FEED <span class="live-dot"></span> STANDBY</span>
+        <span class="coordinate coordinate-left">41°24'12.2"N</span>
+        <span class="coordinate coordinate-right">02°10'26.5"E</span>
+        <span class="corner corner-tl"></span>
+        <span class="corner corner-tr"></span>
+        <span class="corner corner-bl"></span>
+        <span class="corner corner-br"></span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>G0331 — CAMERA HACKER</span>
+      <span>YOUR NEXT MOVE STARTS HERE<span class="footer-cursor">_</span></span>
+    </footer>
+  </main>
+
+  <dialog class="help-dialog" id="how-to-play-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-content">
+      <p class="eyebrow"><span class="eyebrow-line"></span> QUICK BRIEFING</p>
+      <h2 id="dialog-title">HOW TO PLAY</h2>
+      <p>This is the Phase 1 home screen. The game is not playable yet.</p>
+      <p>Use <strong>Start Game</strong> to check the project status. This screen is the starting point for the next development phases.</p>
+      <button class="button button-primary dialog-close" id="close-dialog-button" type="button">
+        <span>GOT IT</span><span class="button-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </dialog>
+</body>
+</html>
