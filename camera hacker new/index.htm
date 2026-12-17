@@ -311,6 +311,87 @@
     </section>
   </main>
 
+  <main class="level-three-screen" id="level-three-screen" hidden>
+    <header class="training-hud level-three-hud">
+      <div class="hud-level">
+        <span class="hud-label">CURRENT MISSION</span>
+        <strong>LEVEL 3 <span>/</span> MULTIPLE CAMERAS</strong>
+      </div>
+      <span class="movement-hint">WASD / ARROWS TO MOVE</span>
+      <div class="level-three-status">
+        <span class="detection-dot"></span>
+        <strong>SECURITY GRID // 05</strong>
+      </div>
+      <button class="back-menu-button" id="level-three-back-button" type="button">
+        <span aria-hidden="true">←</span> BACK TO MENU
+      </button>
+    </header>
+
+    <section class="multiple-camera-room" aria-label="Level 3 Multiple Cameras room">
+      <div class="multiple-ceiling" aria-hidden="true"></div>
+      <div class="multiple-grid" aria-hidden="true"></div>
+      <div class="multiple-back-wall" aria-hidden="true">
+        <span>CAMERA CONTROL // 03</span>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="multiple-side-wall multiple-side-left" aria-hidden="true"></div>
+      <div class="multiple-side-wall multiple-side-right" aria-hidden="true"></div>
+
+      <div class="level-three-wall wall-a" aria-label="Navigation wall A"></div>
+      <div class="level-three-wall wall-b" aria-label="Navigation wall B"></div>
+      <div class="level-three-wall wall-c" aria-label="Navigation wall C"></div>
+      <div class="level-three-wall wall-d" aria-label="Navigation wall D"></div>
+      <div class="level-three-crate crate-a" aria-label="Navigation obstacle"><span></span></div>
+      <div class="level-three-crate crate-b" aria-label="Navigation obstacle"><span></span></div>
+      <div class="level-three-crate crate-c" aria-label="Navigation obstacle"><span></span></div>
+
+      <div class="multi-camera multi-camera-one" data-multi-camera="1" role="img" aria-label="Level 3 security camera 1">
+        <span class="multi-camera-mount"></span>
+        <span class="multi-camera-body"><i class="multi-camera-lens"></i></span>
+        <span class="multi-camera-cone multi-cone-one"></span>
+      </div>
+      <div class="multi-camera multi-camera-two" data-multi-camera="2" role="img" aria-label="Level 3 security camera 2">
+        <span class="multi-camera-mount"></span>
+        <span class="multi-camera-body"><i class="multi-camera-lens"></i></span>
+        <span class="multi-camera-cone multi-cone-two"></span>
+      </div>
+      <div class="multi-camera multi-camera-three" data-multi-camera="3" role="img" aria-label="Level 3 security camera 3">
+        <span class="multi-camera-mount"></span>
+        <span class="multi-camera-body"><i class="multi-camera-lens"></i></span>
+        <span class="multi-camera-cone multi-cone-three"></span>
+      </div>
+      <div class="multi-camera multi-camera-four" data-multi-camera="4" role="img" aria-label="Level 3 security camera 4">
+        <span class="multi-camera-mount"></span>
+        <span class="multi-camera-body"><i class="multi-camera-lens"></i></span>
+        <span class="multi-camera-cone multi-cone-four"></span>
+      </div>
+      <div class="multi-camera multi-camera-five" data-multi-camera="5" role="img" aria-label="Level 3 security camera 5">
+        <span class="multi-camera-mount"></span>
+        <span class="multi-camera-body"><i class="multi-camera-lens"></i></span>
+        <span class="multi-camera-cone multi-cone-five"></span>
+      </div>
+
+      <div class="player level-three-player" id="level-three-player" role="img" aria-label="Player character in the multiple cameras room">
+        <span class="player-shadow"></span>
+        <span class="player-body"></span>
+        <span class="player-head"></span>
+        <span class="player-visor"></span>
+      </div>
+
+      <aside class="multi-camera-panel" aria-label="Level 3 camera network">
+        <div><span>CAMERA NETWORK</span><strong>5 ACTIVE</strong></div>
+        <div class="multi-camera-leds" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </aside>
+
+      <div class="multiple-room-status" aria-hidden="true">
+        <span>SECTOR // 03</span>
+        <span><i></i> NAVIGATION GRID ACTIVE</span>
+      </div>
+    </section>
+  </main>
+
   <dialog class="victory-dialog" id="level-complete-dialog" aria-labelledby="victory-title">
     <div class="victory-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> MISSION STATUS</p>

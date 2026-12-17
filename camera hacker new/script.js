@@ -40,6 +40,12 @@ const levelTwoHackProgressFill = document.querySelector("#level-two-hack-progres
 const levelTwoCameraCount = document.querySelector("#level-two-camera-count");
 const levelTwoCameraStatuses = Array.from(document.querySelectorAll("[data-camera-status]"));
 const levelThreeButton = document.querySelector('[data-level="3"]');
+const levelThreeScreen = document.querySelector("#level-three-screen");
+const levelThreeBackButton = document.querySelector("#level-three-back-button");
+const levelThreeRoom = document.querySelector(".multiple-camera-room");
+const levelThreePlayer = document.querySelector("#level-three-player");
+const levelThreeWalls = Array.from(document.querySelectorAll(".level-three-wall"));
+const levelThreeCrates = Array.from(document.querySelectorAll(".level-three-crate"));
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -80,6 +86,8 @@ let levelTwoStartTime = 0;
 let levelTwoCompleted = false;
 let levelTwoCollisionAttempts = 0;
 let activeCompletedLevel = 1;
+let levelThreePlayerX = 0;
+let levelThreePlayerY = 0;
 
 function getSavedUnlockedLevel() {
   try {
@@ -424,6 +432,7 @@ function enterTrainingRoom() {
   levelScreen.hidden = true;
   trainingScreen.hidden = false;
   levelTwoScreen.hidden = true;
+  levelThreeScreen.hidden = true;
   movementKeys.clear();
   resetCameraSequence();
   levelStartTime = Date.now();
@@ -724,6 +733,80 @@ function completeLevelTwoCameraHack() {
   }, 1200);
 }
 
+function resetLevelThreePlayer() {
+  if (!levelThreeRoom || !levelThreePlayer) return;
+
+  const candidates = [
+    [0.50, 0.82],
+    [0.12, 0.82],
+    [0.88, 0.82],
+    [0.50, 0.58],
+    [0.50, 0.38],
+  ];
+
+  for (const [horizontalRatio, verticalRatio] of candidates) {
+    levelThreePlayerX = Math.round(levelThreeRoom.clientWidth * horizontalRatio - levelThreePlayer.offsetWidth / 2);
+    levelThreePlayerY = Math.round(levelThreeRoom.clientHeight * verticalRatio - levelThreePlayer.offsetHeight / 2);
+    clampLevelThreePlayer();
+    if (!hasLevelThreeObstacleCollision()) return;
+  }
+
+  levelThreePlayerX = 10;
+  levelThreePlayerY = Math.max(10, levelThreeRoom.clientHeight - levelThreePlayer.offsetHeight - 10);
+  clampLevelThreePlayer();
+}
+
+function clampLevelThreePlayer() {
+  if (!levelThreeRoom || !levelThreePlayer) return;
+
+  const margin = 10;
+  const maxX = Math.max(margin, levelThreeRoom.clientWidth - levelThreePlayer.offsetWidth - margin);
+  const maxY = Math.max(margin, levelThreeRoom.clientHeight - levelThreePlayer.offsetHeight - margin);
+  levelThreePlayerX = Math.min(Math.max(levelThreePlayerX, margin), maxX);
+  levelThreePlayerY = Math.min(Math.max(levelThreePlayerY, margin), maxY);
+  levelThreePlayer.style.left = `${levelThreePlayerX}px`;
+  levelThreePlayer.style.top = `${levelThreePlayerY}px`;
+}
+
+function hasLevelThreeObstacleCollision() {
+  if (!levelThreePlayer) return false;
+  const playerRect = levelThreePlayer.getBoundingClientRect();
+  const hitbox = {
+    left: playerRect.left + 16,
+    right: playerRect.right - 16,
+    top: playerRect.top + 16,
+    bottom: playerRect.bottom - 10
+  };
+
+  return [...levelThreeWalls, ...levelThreeCrates].some((obstacle) => {
+    const rect = obstacle.getBoundingClientRect();
+    return hitbox.left < rect.right - 6
+      && hitbox.right > rect.left + 6
+      && hitbox.top < rect.bottom - 6
+      && hitbox.bottom > rect.top + 6;
+  });
+}
+
+function enterLevelThree() {
+  if (getSavedUnlockedLevel() < 3) {
+    levelMessage.textContent = "COMPLETE LEVEL 2 TO UNLOCK LEVEL 3";
+    return;
+  }
+
+  levelScreen.hidden = true;
+  trainingScreen.hidden = true;
+  levelTwoScreen.hidden = true;
+  levelThreeScreen.hidden = false;
+  movementKeys.clear();
+  levelThreePlayer.classList.remove("is-moving");
+  resetLevelThreePlayer();
+  previousFrameTime = null;
+
+  if (movementFrame === null) {
+    movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+  }
+}
+
 function enterLevelTwo() {
   if (getSavedUnlockedLevel() < 2) {
     levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
@@ -733,6 +816,7 @@ function enterLevelTwo() {
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = false;
+  levelThreeScreen.hidden = true;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
   levelTwoCollisionLocked = false;
@@ -752,7 +836,7 @@ function enterLevelTwo() {
 
 function updatePlayerMovement(timestamp) {
   if (
-    (trainingScreen.hidden && levelTwoScreen.hidden)
+    (trainingScreen.hidden && levelTwoScreen.hidden && levelThreeScreen.hidden)
     || (!trainingScreen.hidden && levelCompleted)
     || (!levelTwoScreen.hidden && levelTwoCompleted)
   ) {
@@ -777,7 +861,25 @@ function updatePlayerMovement(timestamp) {
   if (horizontal !== 0 || vertical !== 0) {
     const diagonalLength = Math.hypot(horizontal, vertical);
     const speed = 180;
-    if (!levelTwoScreen.hidden) {
+    if (!levelThreeScreen.hidden) {
+      const previousX = levelThreePlayerX;
+      const previousY = levelThreePlayerY;
+
+      levelThreePlayerX += (horizontal / diagonalLength) * speed * elapsed;
+      clampLevelThreePlayer();
+      if (hasLevelThreeObstacleCollision()) {
+        levelThreePlayerX = previousX;
+      }
+
+      levelThreePlayerY += (vertical / diagonalLength) * speed * elapsed;
+      clampLevelThreePlayer();
+      if (hasLevelThreeObstacleCollision()) {
+        levelThreePlayerY = previousY;
+      }
+
+      clampLevelThreePlayer();
+      levelThreePlayer.classList.add("is-moving");
+    } else if (!levelTwoScreen.hidden) {
       levelTwoPlayerX += (horizontal / diagonalLength) * speed * elapsed;
       levelTwoPlayerY += (vertical / diagonalLength) * speed * elapsed;
       levelTwoPlayer.classList.add("is-moving");
@@ -792,7 +894,9 @@ function updatePlayerMovement(timestamp) {
       clampPlayerPosition();
     }
   } else {
-    if (!levelTwoScreen.hidden) {
+    if (!levelThreeScreen.hidden) {
+      levelThreePlayer.classList.remove("is-moving");
+    } else if (!levelTwoScreen.hidden) {
       levelTwoPlayer.classList.remove("is-moving");
     } else {
       player.classList.remove("is-moving");
@@ -822,6 +926,7 @@ function showHome() {
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = true;
+  levelThreeScreen.hidden = true;
   movementKeys.clear();
   levelTwoCollisionLocked = false;
   if (levelTwoCollisionTimer !== null) {
@@ -849,6 +954,8 @@ replayLevelButton.addEventListener("click", () => {
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   if (activeCompletedLevel === 2) {
     enterLevelTwo();
+  } else if (activeCompletedLevel === 3) {
+    enterLevelThree();
   } else {
     enterTrainingRoom();
   }
@@ -858,11 +965,7 @@ nextLevelButton.addEventListener("click", () => {
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   if (activeCompletedLevel === 2) {
     unlockLevelThree();
-    levelTwoScreen.hidden = true;
-    trainingScreen.hidden = true;
-    levelScreen.hidden = false;
-    levelThreeButton.classList.add("level-selected");
-    levelMessage.textContent = "LEVEL 3 — MULTIPLE CAMERAS UNLOCKED";
+    enterLevelThree();
   } else {
     unlockLevelTwo();
     enterLevelTwo();
@@ -880,6 +983,7 @@ levelThreeButton.addEventListener("click", () => {
   if (levelThreeButton.disabled) return;
   levelThreeButton.classList.add("level-selected");
   levelMessage.textContent = "LEVEL 3 — MULTIPLE CAMERAS UNLOCKED";
+  enterLevelThree();
 });
 
 backMenuButton.addEventListener("click", () => {
@@ -902,8 +1006,18 @@ levelTwoBackButton.addEventListener("click", () => {
   levelScreen.hidden = false;
 });
 
+levelThreeBackButton.addEventListener("click", () => {
+  levelThreeScreen.hidden = true;
+  movementKeys.clear();
+  levelThreePlayer.classList.remove("is-moving");
+  levelScreen.hidden = false;
+});
+
 window.addEventListener("keydown", (event) => {
-  if ((!trainingScreen.hidden || !levelTwoScreen.hidden) && movementKeyCodes.has(event.code)) {
+  if (
+    (!trainingScreen.hidden || !levelTwoScreen.hidden || !levelThreeScreen.hidden)
+    && movementKeyCodes.has(event.code)
+  ) {
     event.preventDefault();
     movementKeys.add(event.code);
   }
@@ -926,11 +1040,13 @@ window.addEventListener("blur", () => {
   movementKeys.clear();
   if (player) player.classList.remove("is-moving");
   if (levelTwoPlayer) levelTwoPlayer.classList.remove("is-moving");
+  if (levelThreePlayer) levelThreePlayer.classList.remove("is-moving");
 });
 
 window.addEventListener("resize", () => {
   clampPlayerPosition();
   clampLevelTwoPlayer();
+  clampLevelThreePlayer();
 });
 
 howToPlayButton.addEventListener("click", () => {
