@@ -32,6 +32,13 @@ const levelTwoPlayer = document.querySelector("#level-two-player");
 const levelTwoStatus = document.querySelector(".level-two-status");
 const levelTwoStatusText = document.querySelector("#level-two-status-text");
 const movingBlockers = Array.from(document.querySelectorAll(".blocker-obstacle"));
+const levelTwoCameras = Array.from(document.querySelectorAll(".level-camera"));
+const levelTwoCameraCones = Array.from(document.querySelectorAll(".level-camera-cone"));
+const levelTwoHackInterface = document.querySelector("#level-two-hack-interface");
+const levelTwoHackText = document.querySelector("#level-two-hack-text");
+const levelTwoHackProgressFill = document.querySelector("#level-two-hack-progress-fill");
+const levelTwoCameraCount = document.querySelector("#level-two-camera-count");
+const levelTwoCameraStatuses = Array.from(document.querySelectorAll("[data-camera-status]"));
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -61,6 +68,11 @@ let levelTwoPlayerX = 0;
 let levelTwoPlayerY = 0;
 let levelTwoCollisionLocked = false;
 let levelTwoCollisionTimer = null;
+let levelTwoNearbyCamera = null;
+let levelTwoHackingCamera = null;
+let levelTwoHackProgress = 0;
+let levelTwoHackFrame = null;
+let levelTwoHackStartTime = undefined;
 
 function getSavedUnlockedLevel() {
   try {
@@ -420,7 +432,12 @@ function setLevelTwoCollisionWarning(active) {
 
   blockerRoom.classList.toggle("collision", active);
   levelTwoStatus.classList.toggle("collision", active);
-  levelTwoStatusText.textContent = active ? "COLLISION!" : "BLOCKER ZONE";
+  levelTwoStatus.classList.remove("detected", "safe");
+  if (active) {
+    levelTwoStatusText.textContent = "COLLISION!";
+  } else {
+    updateLevelTwoCameraDetection();
+  }
 }
 
 function resetLevelTwoAfterCollision() {
@@ -463,6 +480,185 @@ function hasLevelTwoBlockerCollision() {
   });
 }
 
+function resetLevelTwoCameras() {
+  levelTwoCameras.forEach((camera) => {
+    camera.classList.remove("hacked");
+  });
+  levelTwoCameraStatuses.forEach((status) => {
+    status.classList.remove("hacked");
+  });
+  levelTwoCameraCount.textContent = "0 / 3";
+  levelTwoNearbyCamera = null;
+  levelTwoHackingCamera = null;
+  levelTwoHackProgress = 0;
+  levelTwoHackStartTime = undefined;
+  if (levelTwoHackFrame !== null) {
+    window.cancelAnimationFrame(levelTwoHackFrame);
+    levelTwoHackFrame = null;
+  }
+  if (levelTwoHackInterface) {
+    levelTwoHackInterface.hidden = true;
+  }
+}
+
+function updateLevelTwoCameraDetection() {
+  if (!levelTwoPlayer || levelTwoScreen.hidden || !levelTwoStatus || !levelTwoStatusText) return;
+
+  if (levelTwoCollisionLocked) {
+    levelTwoStatus.classList.add("collision");
+    levelTwoStatus.classList.remove("detected", "safe");
+    levelTwoStatusText.textContent = "COLLISION!";
+    return;
+  }
+
+  const playerRect = levelTwoPlayer.getBoundingClientRect();
+  const playerCenterX = playerRect.left + playerRect.width / 2;
+  const playerCenterY = playerRect.top + playerRect.height * 0.68;
+  const detected = levelTwoCameraCones.some((cone) => {
+    if (cone.parentElement.classList.contains("hacked")) return false;
+    const coneRect = cone.getBoundingClientRect();
+    return playerCenterX >= coneRect.left
+      && playerCenterX <= coneRect.right
+      && playerCenterY >= coneRect.top
+      && playerCenterY <= coneRect.bottom;
+  });
+
+  levelTwoStatus.classList.toggle("detected", detected);
+  levelTwoStatus.classList.toggle("safe", !detected);
+  levelTwoStatus.classList.remove("collision");
+  levelTwoStatusText.textContent = detected ? "DETECTED!" : "SAFE";
+}
+
+function getNearestLevelTwoCamera() {
+  if (!levelTwoPlayer) return null;
+
+  const playerRect = levelTwoPlayer.getBoundingClientRect();
+  const playerCenterX = playerRect.left + playerRect.width / 2;
+  const playerCenterY = playerRect.top + playerRect.height * 0.68;
+  let nearest = null;
+  let nearestDistance = 210;
+
+  levelTwoCameras.forEach((camera) => {
+    if (camera.classList.contains("hacked")) return;
+    const cameraRect = camera.getBoundingClientRect();
+    const cameraCenterX = cameraRect.left + cameraRect.width / 2;
+    const cameraCenterY = cameraRect.top + cameraRect.height;
+    const distance = Math.hypot(
+      playerCenterX - cameraCenterX,
+      playerCenterY - cameraCenterY
+    );
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = camera;
+    }
+  });
+
+  return nearest;
+}
+
+function updateLevelTwoHackInterface() {
+  if (!levelTwoHackInterface || levelTwoScreen.hidden) return;
+
+  if (levelTwoHackingCamera) {
+    levelTwoNearbyCamera = levelTwoHackingCamera;
+  } else {
+    levelTwoNearbyCamera = getNearestLevelTwoCamera();
+  }
+
+  if (levelTwoNearbyCamera) {
+    levelTwoHackInterface.hidden = false;
+    if (!levelTwoHackingCamera) {
+      levelTwoHackInterface.className = "level-two-hack-interface";
+      levelTwoHackText.textContent = "PRESS E TO HACK";
+      levelTwoHackProgressFill.style.width = "0%";
+    }
+  } else if (!levelTwoHackingCamera) {
+    levelTwoHackInterface.hidden = true;
+  }
+
+  if (!levelTwoHackInterface.hidden) {
+    const playerRect = levelTwoPlayer.getBoundingClientRect();
+    const roomRect = blockerRoom.getBoundingClientRect();
+    levelTwoHackInterface.style.left = `${playerRect.left - roomRect.left + playerRect.width / 2}px`;
+    levelTwoHackInterface.style.top = `${playerRect.top - roomRect.top - 50}px`;
+  }
+}
+
+function startLevelTwoCameraHack() {
+  if (levelTwoHackingCamera || !levelTwoNearbyCamera) return;
+
+  levelTwoHackingCamera = levelTwoNearbyCamera;
+  levelTwoHackProgress = 0;
+  levelTwoHackStartTime = undefined;
+  levelTwoHackInterface.hidden = false;
+  levelTwoHackInterface.className = "level-two-hack-interface hacking";
+  levelTwoHackText.textContent = "HACKING 0%";
+  levelTwoHackProgressFill.style.width = "0%";
+  levelTwoHackFrame = window.requestAnimationFrame(updateLevelTwoCameraHack);
+}
+
+function updateLevelTwoCameraHack(timestamp) {
+  if (!levelTwoHackingCamera || levelTwoScreen.hidden) {
+    cancelLevelTwoCameraHack();
+    return;
+  }
+
+  if (getNearestLevelTwoCamera() !== levelTwoHackingCamera) {
+    cancelLevelTwoCameraHack();
+    return;
+  }
+
+  if (levelTwoHackStartTime === undefined) {
+    levelTwoHackStartTime = timestamp;
+  }
+  levelTwoHackProgress = Math.min(100, ((timestamp - levelTwoHackStartTime) / 2200) * 100);
+  levelTwoHackProgressFill.style.width = `${levelTwoHackProgress}%`;
+  levelTwoHackText.textContent = `HACKING ${Math.round(levelTwoHackProgress)}%`;
+
+  if (levelTwoHackProgress >= 100) {
+    completeLevelTwoCameraHack();
+  } else {
+    levelTwoHackFrame = window.requestAnimationFrame(updateLevelTwoCameraHack);
+  }
+}
+
+function cancelLevelTwoCameraHack() {
+  if (levelTwoHackFrame !== null) {
+    window.cancelAnimationFrame(levelTwoHackFrame);
+  }
+  levelTwoHackingCamera = null;
+  levelTwoHackProgress = 0;
+  levelTwoHackStartTime = undefined;
+  levelTwoHackFrame = null;
+  updateLevelTwoHackInterface();
+}
+
+function completeLevelTwoCameraHack() {
+  if (!levelTwoHackingCamera) return;
+
+  const hackedCamera = levelTwoHackingCamera;
+  const cameraNumber = Number(hackedCamera.dataset.levelCamera);
+  hackedCamera.classList.add("hacked");
+  levelTwoHackingCamera = null;
+  levelTwoHackFrame = null;
+  levelTwoHackStartTime = undefined;
+
+  const status = levelTwoCameraStatuses.find((item) => Number(item.dataset.cameraStatus) === cameraNumber);
+  if (status) status.classList.add("hacked");
+  const hackedCount = levelTwoCameras.filter((camera) => camera.classList.contains("hacked")).length;
+  levelTwoCameraCount.textContent = `${hackedCount} / 3`;
+
+  levelTwoHackInterface.className = "level-two-hack-interface hacked";
+  levelTwoHackText.textContent = hackedCount === 3 ? "ALL CAMERAS HACKED" : "CAMERA HACKED";
+  levelTwoHackProgressFill.style.width = "100%";
+  updateLevelTwoCameraDetection();
+
+  window.setTimeout(() => {
+    levelTwoHackInterface.className = "level-two-hack-interface";
+    updateLevelTwoHackInterface();
+  }, 1200);
+}
+
 function enterLevelTwo() {
   if (getSavedUnlockedLevel() < 2) {
     levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
@@ -476,7 +672,9 @@ function enterLevelTwo() {
   levelTwoPlayer.classList.remove("is-moving");
   levelTwoCollisionLocked = false;
   setLevelTwoCollisionWarning(false);
+  resetLevelTwoCameras();
   resetLevelTwoPlayer();
+  updateLevelTwoCameraDetection();
   previousFrameTime = null;
 
   if (movementFrame === null) {
@@ -539,6 +737,8 @@ function updatePlayerMovement(timestamp) {
     if (hasLevelTwoBlockerCollision()) {
       resetLevelTwoAfterCollision();
     }
+    updateLevelTwoCameraDetection();
+    updateLevelTwoHackInterface();
   }
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
@@ -623,6 +823,10 @@ window.addEventListener("keydown", (event) => {
   if (!trainingScreen.hidden && event.code === "KeyE" && !event.repeat) {
     event.preventDefault();
     startCameraHack();
+  }
+  if (!levelTwoScreen.hidden && event.code === "KeyE" && !event.repeat) {
+    event.preventDefault();
+    startLevelTwoCameraHack();
   }
 });
 
