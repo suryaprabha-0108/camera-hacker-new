@@ -302,6 +302,17 @@ button {
   padding: 0 5px;
 }
 
+.movement-hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #71848d;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.11em;
+  transform: translate(-50%, -50%);
+}
+
 .back-menu-button {
   min-height: 38px;
   padding: 0 13px;
@@ -497,11 +508,14 @@ button {
 .player {
   position: absolute;
   z-index: 12;
-  bottom: 9%;
-  left: 50%;
   width: 82px;
   height: 150px;
-  transform: translateX(-50%);
+  will-change: left, top;
+}
+
+.player.is-moving .player-visor {
+  background: rgba(164, 255, 104, 0.34);
+  box-shadow: 0 0 14px rgba(164, 255, 104, 0.7);
 }
 
 .player-shadow {
@@ -1032,8 +1046,8 @@ h1 span {
   }
 
   .player {
-    bottom: 8%;
-    transform: translateX(-50%) scale(0.86);
+    width: 82px;
+    height: 150px;
   }
 
   .topbar {
@@ -1095,13 +1109,17 @@ h1 span {
     font-size: 8px;
   }
 
+  .movement-hint {
+    display: none;
+  }
+
   .room-status {
     display: none;
   }
 
   .player {
-    bottom: 7%;
-    transform: translateX(-50%) scale(0.72);
+    width: 82px;
+    height: 150px;
   }
 
   .footer {
