@@ -116,6 +116,8 @@ let levelThreeCompleted = false;
 let levelFourPlayerX = 0;
 let levelFourPlayerY = 0;
 let levelFourCollisionLocked = false;
+let levelFourWarningTimer = null;
+const levelFourWarning = document.querySelector("#laser-warning");
 
 function getSavedUnlockedLevel() {
   try {
@@ -1087,13 +1089,37 @@ function hasLevelFourLaserCollision() {
     top: playerRect.top + 18,
     bottom: playerRect.bottom - 12
   };
+  const playerCenterX = (hitbox.left + hitbox.right) / 2;
+  const playerCenterY = (hitbox.top + hitbox.bottom) / 2;
+  const playerRadius = Math.max(12, (hitbox.right - hitbox.left) / 2);
+  const beamConfig = [
+    { emitterIndex: 0, angle: 28, length: 270 },
+    { emitterIndex: 1, angle: 218, length: 300 },
+    { emitterIndex: 2, angle: 112, length: 210 },
+    { emitterIndex: 3, angle: 70, length: 230 },
+  ];
 
-  return levelFourLasers.some((laser) => {
-    const rect = laser.getBoundingClientRect();
-    return hitbox.left < rect.right
-      && hitbox.right > rect.left
-      && hitbox.top < rect.bottom
-      && hitbox.bottom > rect.top;
+  function distanceToSegment(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared === 0) return Math.hypot(px - ax, py - ay);
+    const projection = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
+    const closestX = ax + projection * dx;
+    const closestY = ay + projection * dy;
+    return Math.hypot(px - closestX, py - closestY);
+  }
+
+  return beamConfig.some(({ emitterIndex, angle, length }) => {
+    const emitter = levelFourEmitters[emitterIndex];
+    if (!emitter) return false;
+    const emitterRect = emitter.getBoundingClientRect();
+    const startX = emitterRect.left + emitterRect.width / 2;
+    const startY = emitterRect.top + emitterRect.height / 2;
+    const radians = angle * Math.PI / 180;
+    const endX = startX + Math.cos(radians) * length;
+    const endY = startY + Math.sin(radians) * length;
+    return distanceToSegment(playerCenterX, playerCenterY, startX, startY, endX, endY) <= playerRadius + 3;
   });
 }
 
@@ -1101,14 +1127,22 @@ function resetLevelFourAfterLaser() {
   if (levelFourCollisionLocked) return;
   levelFourCollisionLocked = true;
   levelFourStatus.classList.add("detected");
-  levelFourStatusText.textContent = "LASER BREACH!";
+  levelFourStatusText.textContent = "LASER DETECTED!";
+  levelFourRoom.classList.add("laser-warning-active");
   levelFourPlayer.classList.remove("is-moving");
+  levelFourPlayer.classList.add("laser-hit");
+  if (levelFourWarning) levelFourWarning.hidden = false;
   resetLevelFourPlayer();
-  window.setTimeout(() => {
+  if (levelFourWarningTimer !== null) window.clearTimeout(levelFourWarningTimer);
+  levelFourWarningTimer = window.setTimeout(() => {
     levelFourCollisionLocked = false;
     if (levelFourStatus) levelFourStatus.classList.remove("detected");
     if (levelFourStatusText) levelFourStatusText.textContent = "SECURITY GRID // SAFE";
-  }, 700);
+    if (levelFourRoom) levelFourRoom.classList.remove("laser-warning-active");
+    if (levelFourPlayer) levelFourPlayer.classList.remove("laser-hit");
+    if (levelFourWarning) levelFourWarning.hidden = true;
+    levelFourWarningTimer = null;
+  }, 900);
 }
 
 function enterLevelFour() {
@@ -1124,6 +1158,13 @@ function enterLevelFour() {
   levelFourScreen.hidden = false;
   movementKeys.clear();
   levelFourCollisionLocked = false;
+  if (levelFourWarningTimer !== null) {
+    window.clearTimeout(levelFourWarningTimer);
+    levelFourWarningTimer = null;
+  }
+  levelFourRoom.classList.remove("laser-warning-active");
+  levelFourPlayer.classList.remove("laser-hit");
+  if (levelFourWarning) levelFourWarning.hidden = true;
   levelFourPlayer.classList.remove("is-moving");
   resetLevelFourPlayer();
   levelFourStatus.classList.remove("detected");

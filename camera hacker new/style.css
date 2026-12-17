@@ -2669,6 +2669,53 @@ h1 span {
   border-color: rgba(255, 70, 83, 0.44);
 }
 
+.laser-warning {
+  position: absolute;
+  z-index: 40;
+  top: 18%;
+  left: 50%;
+  min-width: 220px;
+  padding: 11px 16px;
+  color: #fff2f3;
+  border: 1px solid #ff4653;
+  border-radius: 2px;
+  background: rgba(95, 9, 16, 0.96);
+  box-shadow: 0 0 24px rgba(255, 70, 83, 0.68), inset 0 0 18px rgba(255, 70, 83, 0.18);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: laser-warning-flash 0.22s ease-in-out 4 alternate;
+}
+
+.laser-security-room.laser-warning-active {
+  box-shadow: inset 0 0 80px rgba(255, 70, 83, 0.42);
+  animation: laser-room-flash 0.22s ease-in-out 4 alternate;
+}
+
+.level-four-player.laser-hit {
+  filter: drop-shadow(0 0 14px #ff4653);
+  animation: player-laser-flash 0.18s ease-in-out 5 alternate;
+}
+
+@keyframes laser-warning-flash {
+  from { opacity: 0.45; transform: translateX(-50%) scale(0.96); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+@keyframes laser-room-flash {
+  from { background-color: rgba(255, 70, 83, 0); }
+  to { background-color: rgba(255, 70, 83, 0.09); }
+}
+
+@keyframes player-laser-flash {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
 @keyframes laser-pulse {
   from { opacity: 0.72; filter: brightness(0.82); }
   to { opacity: 1; filter: brightness(1.35); }
