@@ -624,6 +624,86 @@ button {
   box-shadow: 0 0 12px rgba(255, 60, 74, 0.95), 0 0 24px rgba(255, 60, 74, 0.32);
 }
 
+.camera.hacked .camera-lens {
+  border-color: #37513f;
+  background:
+    radial-gradient(circle at 50% 50%, #d9ffd0 0 12%, #74d68b 14% 38%, #2f7a48 40% 58%, #090d10 60%);
+  box-shadow: 0 0 12px rgba(164, 255, 104, 0.8), 0 0 24px rgba(164, 255, 104, 0.25);
+}
+
+.camera.hacked .camera-body {
+  border-color: rgba(164, 255, 104, 0.48);
+}
+
+.camera.hacked .camera-body::before {
+  background: var(--green);
+}
+
+.camera.hacked .vision-cone {
+  display: none;
+}
+
+.hack-interface {
+  position: absolute;
+  z-index: 30;
+  width: 160px;
+  padding: 9px 10px 8px;
+  color: var(--green);
+  border: 1px solid rgba(164, 255, 104, 0.48);
+  border-radius: 2px;
+  background: rgba(8, 13, 18, 0.96);
+  box-shadow: 0 0 18px rgba(164, 255, 104, 0.12);
+  font-family: var(--mono);
+  text-align: center;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.hack-interface strong {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+.hack-progress {
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(164, 255, 104, 0.25);
+  background: #080d12;
+}
+
+.hack-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(164, 255, 104, 0.8);
+  transition: width 80ms linear;
+}
+
+.hack-interface.hacking {
+  color: var(--blue);
+  border-color: rgba(57, 199, 255, 0.58);
+  box-shadow: 0 0 20px rgba(57, 199, 255, 0.16);
+}
+
+.hack-interface.hacking .hack-progress {
+  border-color: rgba(57, 199, 255, 0.35);
+}
+
+.hack-interface.hacking .hack-progress span {
+  background: var(--blue);
+  box-shadow: 0 0 8px rgba(57, 199, 255, 0.8);
+}
+
+.hack-interface.hacked {
+  color: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 22px rgba(164, 255, 104, 0.24);
+}
+
 .vision-cone {
   position: absolute;
   z-index: 1;

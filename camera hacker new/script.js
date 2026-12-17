@@ -16,6 +16,10 @@ const player = document.querySelector(".player");
 const detectionStatus = document.querySelector("#detection-status");
 const detectionText = document.querySelector("#detection-text");
 const visionCones = Array.from(document.querySelectorAll(".vision-cone"));
+const cameras = Array.from(document.querySelectorAll(".camera"));
+const hackInterface = document.querySelector("#hack-interface");
+const hackText = document.querySelector("#hack-text");
+const hackProgressFill = document.querySelector("#hack-progress-fill");
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -26,6 +30,148 @@ let playerX = 0;
 let playerY = 0;
 let movementFrame = null;
 let previousFrameTime = null;
+let nearbyCamera = null;
+let hackingCamera = null;
+let hackProgress = 0;
+let hackFrame = null;
+
+function getNearestCamera() {
+  if (!player) return null;
+
+  const playerRect = player.getBoundingClientRect();
+  const playerCenterX = playerRect.left + playerRect.width / 2;
+  const playerCenterY = playerRect.top + playerRect.height * 0.68;
+  let nearest = null;
+  let nearestDistance = 190;
+
+  cameras.forEach((camera) => {
+    if (camera.classList.contains("hacked")) return;
+
+    const cameraRect = camera.getBoundingClientRect();
+    const cameraCenterX = cameraRect.left + cameraRect.width / 2;
+    const cameraCenterY = cameraRect.top + cameraRect.height;
+    const distance = Math.hypot(
+      playerCenterX - cameraCenterX,
+      playerCenterY - cameraCenterY
+    );
+
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = camera;
+    }
+  });
+
+  return nearest;
+}
+
+function updateHackInterface() {
+  if (!hackInterface || trainingScreen.hidden) return;
+
+  if (hackingCamera) {
+    nearbyCamera = hackingCamera;
+  } else {
+    nearbyCamera = getNearestCamera();
+  }
+
+  if (nearbyCamera) {
+    hackInterface.hidden = false;
+    if (!hackingCamera) {
+      hackInterface.classList.remove("hacking", "hacked");
+      hackText.textContent = "PRESS E TO HACK";
+      hackProgressFill.style.width = "0%";
+    }
+  } else if (!hackingCamera) {
+    hackInterface.hidden = true;
+  }
+
+  if (hackInterface.hidden === false) {
+    const playerRect = player.getBoundingClientRect();
+    hackInterface.style.left = `${playerRect.left - trainingRoom.getBoundingClientRect().left + playerRect.width / 2}px`;
+    hackInterface.style.top = `${playerRect.top - trainingRoom.getBoundingClientRect().top - 50}px`;
+  }
+}
+
+function startCameraHack() {
+  if (hackingCamera || !nearbyCamera) return;
+
+  hackingCamera = nearbyCamera;
+  hackProgress = 0;
+  hackInterface.hidden = false;
+  hackInterface.classList.remove("hacked");
+  hackInterface.classList.add("hacking");
+  hackText.textContent = "HACKING 0%";
+  hackProgressFill.style.width = "0%";
+  hackFrame = window.requestAnimationFrame(updateCameraHack);
+}
+
+function updateCameraHack(timestamp) {
+  if (!hackingCamera || trainingScreen.hidden) {
+    cancelCameraHack();
+    return;
+  }
+
+  const stillNearby = getNearestCamera() === hackingCamera;
+  if (!stillNearby) {
+    cancelCameraHack();
+    return;
+  }
+
+  const startTime = updateCameraHack.startTime;
+  if (startTime === undefined) {
+    updateCameraHack.startTime = timestamp;
+  }
+
+  hackProgress = Math.min(
+    100,
+    ((timestamp - updateCameraHack.startTime) / 2200) * 100
+  );
+  hackProgressFill.style.width = `${hackProgress}%`;
+  hackText.textContent = `HACKING ${Math.round(hackProgress)}%`;
+
+  if (hackProgress >= 100) {
+    completeCameraHack();
+  } else {
+    hackFrame = window.requestAnimationFrame(updateCameraHack);
+  }
+}
+
+function cancelCameraHack() {
+  if (hackFrame !== null) {
+    window.cancelAnimationFrame(hackFrame);
+  }
+  hackingCamera = null;
+  hackProgress = 0;
+  updateCameraHack.startTime = undefined;
+  hackFrame = null;
+  updateHackInterface();
+}
+
+function completeCameraHack() {
+  if (!hackingCamera) return;
+
+  hackingCamera.classList.add("hacked");
+  const hackedCamera = hackingCamera;
+  hackingCamera = null;
+  hackProgress = 100;
+  updateCameraHack.startTime = undefined;
+  hackFrame = null;
+
+  hackInterface.hidden = false;
+  hackInterface.classList.remove("hacking");
+  hackInterface.classList.add("hacked");
+  hackText.textContent = "CAMERA HACKED";
+  hackProgressFill.style.width = "100%";
+  nearbyCamera = null;
+  hackedCamera.querySelector(".camera-lens").setAttribute("aria-label", "Camera hacked");
+
+  updateCameraDetection();
+  window.setTimeout(() => {
+    if (hackedCamera && hackInterface.classList.contains("hacked")) {
+      updateHackInterface();
+      if (!nearbyCamera) hackInterface.hidden = true;
+    }
+  }, 1800);
+}
 
 function clampPlayerPosition() {
   if (!trainingRoom || !player) return;
@@ -48,6 +194,7 @@ function updateCameraDetection() {
   const playerCenterY = playerRect.top + playerRect.height * 0.68;
 
   const detected = visionCones.some((cone) => {
+    if (cone.parentElement.classList.contains("hacked")) return false;
     const coneRect = cone.getBoundingClientRect();
     return playerCenterX >= coneRect.left
       && playerCenterX <= coneRect.right
@@ -66,6 +213,7 @@ function resetPlayerAtEntrance() {
   playerX = (trainingRoom.clientWidth - player.offsetWidth) / 2;
   playerY = trainingRoom.clientHeight - player.offsetHeight - Math.max(24, trainingRoom.clientHeight * 0.09);
   clampPlayerPosition();
+  updateHackInterface();
 }
 
 function enterTrainingRoom() {
@@ -113,6 +261,7 @@ function updatePlayerMovement(timestamp) {
   }
 
   updateCameraDetection();
+  updateHackInterface();
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
 
@@ -151,6 +300,11 @@ window.addEventListener("keydown", (event) => {
   if (!trainingScreen.hidden && movementKeyCodes.has(event.code)) {
     event.preventDefault();
     movementKeys.add(event.code);
+  }
+
+  if (!trainingScreen.hidden && event.code === "KeyE" && !event.repeat) {
+    event.preventDefault();
+    startCameraHack();
   }
 });
 
