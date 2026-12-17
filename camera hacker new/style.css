@@ -849,6 +849,24 @@ button {
   transform: translateY(-50%);
 }
 
+.level-two-status.collision {
+  color: #ff4653;
+  border-color: #ff4653;
+  background: rgba(65, 8, 12, 0.94);
+  box-shadow: 0 0 24px rgba(255, 70, 83, 0.42);
+  animation: detection-pulse 320ms ease-in-out infinite alternate;
+}
+
+.blocker-room.collision {
+  box-shadow: inset 0 0 120px rgba(255, 70, 83, 0.24);
+  animation: collision-flash 420ms ease-out;
+}
+
+.blocker-room.collision .blocker-obstacle {
+  border-color: #ff4653;
+  box-shadow: 0 0 30px rgba(255, 70, 83, 0.55);
+}
+
 .blocker-room {
   position: relative;
   min-height: 0;
@@ -1080,6 +1098,11 @@ button {
 @keyframes blocker-pulse {
   from { filter: brightness(0.78); }
   to { filter: brightness(1.35); }
+}
+
+@keyframes collision-flash {
+  0% { filter: brightness(1.45) saturate(1.5); }
+  100% { filter: brightness(1) saturate(1); }
 }
 
 .victory-dialog {

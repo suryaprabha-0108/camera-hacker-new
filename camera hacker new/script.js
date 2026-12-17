@@ -29,6 +29,9 @@ const levelTwoScreen = document.querySelector("#level-two-screen");
 const levelTwoBackButton = document.querySelector("#level-two-back-button");
 const blockerRoom = document.querySelector(".blocker-room");
 const levelTwoPlayer = document.querySelector("#level-two-player");
+const levelTwoStatus = document.querySelector(".level-two-status");
+const levelTwoStatusText = document.querySelector("#level-two-status-text");
+const movingBlockers = Array.from(document.querySelectorAll(".blocker-obstacle"));
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -56,6 +59,8 @@ let wrongAttempts = 0;
 let levelCompleted = false;
 let levelTwoPlayerX = 0;
 let levelTwoPlayerY = 0;
+let levelTwoCollisionLocked = false;
+let levelTwoCollisionTimer = null;
 
 function getSavedUnlockedLevel() {
   try {
@@ -410,6 +415,54 @@ function clampLevelTwoPlayer() {
   levelTwoPlayer.style.top = `${levelTwoPlayerY}px`;
 }
 
+function setLevelTwoCollisionWarning(active) {
+  if (!blockerRoom || !levelTwoStatus || !levelTwoStatusText) return;
+
+  blockerRoom.classList.toggle("collision", active);
+  levelTwoStatus.classList.toggle("collision", active);
+  levelTwoStatusText.textContent = active ? "COLLISION!" : "BLOCKER ZONE";
+}
+
+function resetLevelTwoAfterCollision() {
+  if (!levelTwoPlayer || levelTwoCollisionLocked) return;
+
+  levelTwoCollisionLocked = true;
+  movementKeys.clear();
+  levelTwoPlayer.classList.remove("is-moving");
+  setLevelTwoCollisionWarning(true);
+  resetLevelTwoPlayer();
+
+  if (levelTwoCollisionTimer !== null) {
+    window.clearTimeout(levelTwoCollisionTimer);
+  }
+  levelTwoCollisionTimer = window.setTimeout(() => {
+    levelTwoCollisionLocked = false;
+    levelTwoCollisionTimer = null;
+    setLevelTwoCollisionWarning(false);
+  }, 900);
+}
+
+function hasLevelTwoBlockerCollision() {
+  if (!levelTwoPlayer) return false;
+
+  const playerRect = levelTwoPlayer.getBoundingClientRect();
+  const hitbox = {
+    left: playerRect.left + 18,
+    right: playerRect.right - 18,
+    top: playerRect.top + 18,
+    bottom: playerRect.bottom - 10
+  };
+
+  return movingBlockers.some((blocker) => {
+    const blockerRect = blocker.getBoundingClientRect();
+    const padding = 8;
+    return hitbox.left < blockerRect.right - padding
+      && hitbox.right > blockerRect.left + padding
+      && hitbox.top < blockerRect.bottom - padding
+      && hitbox.bottom > blockerRect.top + padding;
+  });
+}
+
 function enterLevelTwo() {
   if (getSavedUnlockedLevel() < 2) {
     levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
@@ -421,6 +474,8 @@ function enterLevelTwo() {
   levelTwoScreen.hidden = false;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
+  levelTwoCollisionLocked = false;
+  setLevelTwoCollisionWarning(false);
   resetLevelTwoPlayer();
   previousFrameTime = null;
 
@@ -460,6 +515,9 @@ function updatePlayerMovement(timestamp) {
       levelTwoPlayerY += (vertical / diagonalLength) * speed * elapsed;
       levelTwoPlayer.classList.add("is-moving");
       clampLevelTwoPlayer();
+      if (hasLevelTwoBlockerCollision()) {
+        resetLevelTwoAfterCollision();
+      }
     } else {
       playerX += (horizontal / diagonalLength) * speed * elapsed;
       playerY += (vertical / diagonalLength) * speed * elapsed;
@@ -477,6 +535,10 @@ function updatePlayerMovement(timestamp) {
   if (!trainingScreen.hidden) {
     updateCameraDetection();
     updateHackInterface();
+  } else if (!levelTwoScreen.hidden) {
+    if (hasLevelTwoBlockerCollision()) {
+      resetLevelTwoAfterCollision();
+    }
   }
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
@@ -492,6 +554,12 @@ function showHome() {
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = true;
   movementKeys.clear();
+  levelTwoCollisionLocked = false;
+  if (levelTwoCollisionTimer !== null) {
+    window.clearTimeout(levelTwoCollisionTimer);
+    levelTwoCollisionTimer = null;
+  }
+  setLevelTwoCollisionWarning(false);
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   homeScreen.hidden = false;
   levelOneButton.classList.remove("level-selected");
@@ -537,6 +605,12 @@ levelTwoBackButton.addEventListener("click", () => {
   levelTwoScreen.hidden = true;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
+  levelTwoCollisionLocked = false;
+  if (levelTwoCollisionTimer !== null) {
+    window.clearTimeout(levelTwoCollisionTimer);
+    levelTwoCollisionTimer = null;
+  }
+  setLevelTwoCollisionWarning(false);
   levelScreen.hidden = false;
 });
 
