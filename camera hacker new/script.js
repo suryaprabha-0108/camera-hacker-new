@@ -24,6 +24,12 @@ const sequencePanel = document.querySelector("#sequence-panel");
 const sequenceProgressText = document.querySelector("#sequence-progress-text");
 const sequenceMessage = document.querySelector("#sequence-message");
 const sequenceSteps = Array.from(document.querySelectorAll(".sequence-steps span"));
+const levelTwoButton = document.querySelector('[data-level="2"]');
+const levelCompleteDialog = document.querySelector("#level-complete-dialog");
+const replayLevelButton = document.querySelector("#replay-level-button");
+const nextLevelButton = document.querySelector("#next-level-button");
+const completionTime = document.querySelector("#completion-time");
+const completionScore = document.querySelector("#completion-score");
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -41,6 +47,72 @@ let hackFrame = null;
 let wrongCameraAttempt = false;
 const cameraSequence = [2, 1, 3];
 let sequenceIndex = 0;
+let levelStartTime = 0;
+let wrongAttempts = 0;
+let levelCompleted = false;
+
+function getSavedUnlockedLevel() {
+  try {
+    return Math.max(1, Number(localStorage.getItem("cameraHackerUnlockedLevel")) || 1);
+  } catch (error) {
+    return 1;
+  }
+}
+
+function unlockLevelTwo() {
+  try {
+    localStorage.setItem("cameraHackerUnlockedLevel", "2");
+  } catch (error) {
+    // Progress unlock still applies for the current session.
+  }
+
+  if (!levelTwoButton) return;
+  levelTwoButton.disabled = false;
+  levelTwoButton.className = "level-card level-unlocked";
+  levelTwoButton.setAttribute("aria-label", "Select level 2, Moving Blockers");
+  levelTwoButton.querySelector(".level-status").innerHTML = '<span class="status-dot"></span> UNLOCKED';
+  levelTwoButton.querySelector(".level-action").innerHTML = 'SELECT LEVEL <span aria-hidden="true">→</span>';
+}
+
+function applySavedProgress() {
+  if (getSavedUnlockedLevel() >= 2) {
+    unlockLevelTwo();
+  }
+}
+
+function formatCompletionTime(milliseconds) {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function completeLevelOne() {
+  if (levelCompleted) return;
+
+  levelCompleted = true;
+  movementKeys.clear();
+  const elapsedMilliseconds = Date.now() - levelStartTime;
+  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
+  const score = Math.max(100, 10000 - elapsedSeconds * 100 - wrongAttempts * 500);
+
+  completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
+  completionScore.textContent = String(score).padStart(4, "0");
+  unlockLevelTwo();
+
+  try {
+    localStorage.setItem("cameraHackerLevel1Completion", JSON.stringify({
+      timeMilliseconds: elapsedMilliseconds,
+      score
+    }));
+  } catch (error) {
+    // Completion remains valid even when storage is unavailable.
+  }
+
+  if (levelCompleteDialog && !levelCompleteDialog.open) {
+    levelCompleteDialog.showModal();
+  }
+}
 
 function updateSequenceDisplay(message) {
   if (!sequencePanel) return;
@@ -65,6 +137,8 @@ function updateSequenceDisplay(message) {
 
 function resetCameraSequence() {
   sequenceIndex = 0;
+  wrongAttempts = 0;
+  levelCompleted = false;
   sequencePanel.classList.remove("error", "completed");
   cameras.forEach((camera) => {
     camera.classList.remove("hacked");
@@ -139,6 +213,7 @@ function startCameraHack() {
   const expectedCamera = cameraSequence[sequenceIndex];
 
   if (cameraNumber !== expectedCamera) {
+    wrongAttempts += 1;
     wrongCameraAttempt = true;
     hackInterface.hidden = false;
     hackInterface.classList.remove("hacking", "hacked");
@@ -236,6 +311,7 @@ function completeCameraHack() {
   if (sequenceIndex === cameraSequence.length) {
     hackText.textContent = "SEQUENCE COMPLETED";
     updateSequenceDisplay("SEQUENCE COMPLETED");
+    completeLevelOne();
   } else {
     updateSequenceDisplay(`CAMERA ${hackedCameraNumber} HACKED — NEXT: CAMERA ${cameraSequence[sequenceIndex]}`);
   }
@@ -297,6 +373,7 @@ function enterTrainingRoom() {
   trainingScreen.hidden = false;
   movementKeys.clear();
   resetCameraSequence();
+  levelStartTime = Date.now();
   resetPlayerAtEntrance();
   window.requestAnimationFrame(updateCameraDetection);
   previousFrameTime = null;
@@ -307,7 +384,7 @@ function enterTrainingRoom() {
 }
 
 function updatePlayerMovement(timestamp) {
-  if (trainingScreen.hidden) {
+  if (trainingScreen.hidden || levelCompleted) {
     movementFrame = null;
     previousFrameTime = null;
     return;
@@ -352,6 +429,7 @@ function showHome() {
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
   movementKeys.clear();
+  if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   homeScreen.hidden = false;
   levelOneButton.classList.remove("level-selected");
   levelMessage.textContent = "";
@@ -367,7 +445,27 @@ levelOneButton.addEventListener("click", () => {
   enterTrainingRoom();
 });
 
+replayLevelButton.addEventListener("click", () => {
+  if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
+  enterTrainingRoom();
+});
+
+nextLevelButton.addEventListener("click", () => {
+  if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
+  unlockLevelTwo();
+  trainingScreen.hidden = true;
+  levelScreen.hidden = false;
+  levelMessage.textContent = "LEVEL 2 UNLOCKED — MOVING BLOCKERS";
+});
+
+levelTwoButton.addEventListener("click", () => {
+  if (levelTwoButton.disabled) return;
+  levelTwoButton.classList.add("level-selected");
+  levelMessage.textContent = "LEVEL 2 — MOVING BLOCKERS UNLOCKED";
+});
+
 backMenuButton.addEventListener("click", () => {
+  if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   trainingScreen.hidden = true;
   movementKeys.clear();
   levelScreen.hidden = false;
@@ -409,3 +507,5 @@ howToPlayDialog.addEventListener("click", (event) => {
     howToPlayDialog.close();
   }
 });
+
+applySavedProgress();

@@ -219,6 +219,33 @@
     </section>
   </main>
 
+  <dialog class="victory-dialog" id="level-complete-dialog" aria-labelledby="victory-title">
+    <div class="victory-content">
+      <p class="eyebrow"><span class="eyebrow-line"></span> MISSION STATUS</p>
+      <h2 id="victory-title">LEVEL 1 <span>COMPLETED!</span></h2>
+      <p class="victory-message">All camera signals have been secured in sequence.</p>
+      <div class="victory-stats" aria-label="Level completion statistics">
+        <div>
+          <span>COMPLETION TIME</span>
+          <strong id="completion-time">00:00</strong>
+        </div>
+        <div>
+          <span>SCORE</span>
+          <strong id="completion-score">0000</strong>
+        </div>
+      </div>
+      <div class="victory-actions">
+        <button class="button button-secondary" id="replay-level-button" type="button">
+          REPLAY LEVEL
+        </button>
+        <button class="button button-primary" id="next-level-button" type="button">
+          <span>NEXT LEVEL</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="help-dialog" id="how-to-play-dialog" aria-labelledby="dialog-title">
     <div class="dialog-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> QUICK BRIEFING</p>
