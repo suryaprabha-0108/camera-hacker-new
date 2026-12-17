@@ -219,6 +219,65 @@
     </section>
   </main>
 
+  <main class="level-two-screen" id="level-two-screen" hidden>
+    <header class="training-hud level-two-hud">
+      <div class="hud-level">
+        <span class="hud-label">CURRENT MISSION</span>
+        <strong>LEVEL 2 <span>/</span> MOVING BLOCKERS</strong>
+      </div>
+      <span class="movement-hint">WASD / ARROWS TO MOVE</span>
+      <div class="level-two-status">
+        <span class="detection-dot"></span>
+        <strong>BLOCKER ZONE</strong>
+      </div>
+      <button class="back-menu-button" id="level-two-back-button" type="button">
+        <span aria-hidden="true">←</span> BACK TO MENU
+      </button>
+    </header>
+
+    <section class="blocker-room" aria-label="Level 2 Moving Blockers room">
+      <div class="blocker-ceiling" aria-hidden="true"></div>
+      <div class="blocker-grid" aria-hidden="true"></div>
+      <div class="blocker-back-wall" aria-hidden="true">
+        <span>SECTOR // 02</span>
+        <i></i>
+        <i></i>
+        <i></i>
+      </div>
+      <div class="blocker-side-wall blocker-side-left" aria-hidden="true"></div>
+      <div class="blocker-side-wall blocker-side-right" aria-hidden="true"></div>
+
+      <div class="blocker-obstacle obstacle-one" aria-label="Moving security blocker 1">
+        <span class="blocker-core"></span>
+        <span class="blocker-light"></span>
+      </div>
+      <div class="blocker-obstacle obstacle-two" aria-label="Moving security blocker 2">
+        <span class="blocker-core"></span>
+        <span class="blocker-light"></span>
+      </div>
+      <div class="blocker-obstacle obstacle-three" aria-label="Moving security blocker 3">
+        <span class="blocker-core"></span>
+        <span class="blocker-light"></span>
+      </div>
+
+      <div class="barrier barrier-one" aria-hidden="true"><span></span></div>
+      <div class="barrier barrier-two" aria-hidden="true"><span></span></div>
+      <div class="barrier barrier-three" aria-hidden="true"><span></span></div>
+
+      <div class="player level-two-player" id="level-two-player" role="img" aria-label="Player character in the moving blockers room">
+        <span class="player-shadow"></span>
+        <span class="player-body"></span>
+        <span class="player-head"></span>
+        <span class="player-visor"></span>
+      </div>
+
+      <div class="blocker-room-status" aria-hidden="true">
+        <span>MOVE WITH CAUTION</span>
+        <span><i></i> 3 BLOCKERS ACTIVE</span>
+      </div>
+    </section>
+  </main>
+
   <dialog class="victory-dialog" id="level-complete-dialog" aria-labelledby="victory-title">
     <div class="victory-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> MISSION STATUS</p>
@@ -251,7 +310,7 @@
       <p class="eyebrow"><span class="eyebrow-line"></span> QUICK BRIEFING</p>
       <h2 id="dialog-title">HOW TO PLAY</h2>
       <p>Select <strong>Start Game</strong>, then choose from the mission directory.</p>
-      <p>Level 1 — Training Room is currently unlocked. Levels 2 through 5 remain locked until future phases.</p>
+      <p>Level 1 — Training Room is unlocked. Level 2 — Moving Blockers unlocks after Level 1 is completed.</p>
       <p>Use <strong>Back to Home</strong> to return to the main screen. Level selection is the start of the mission system.</p>
       <button class="button button-primary dialog-close" id="close-dialog-button" type="button">
         <span>GOT IT</span><span class="button-arrow" aria-hidden="true">→</span>

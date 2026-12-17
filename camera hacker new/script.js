@@ -25,6 +25,10 @@ const sequenceProgressText = document.querySelector("#sequence-progress-text");
 const sequenceMessage = document.querySelector("#sequence-message");
 const sequenceSteps = Array.from(document.querySelectorAll(".sequence-steps span"));
 const levelTwoButton = document.querySelector('[data-level="2"]');
+const levelTwoScreen = document.querySelector("#level-two-screen");
+const levelTwoBackButton = document.querySelector("#level-two-back-button");
+const blockerRoom = document.querySelector(".blocker-room");
+const levelTwoPlayer = document.querySelector("#level-two-player");
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -50,6 +54,8 @@ let sequenceIndex = 0;
 let levelStartTime = 0;
 let wrongAttempts = 0;
 let levelCompleted = false;
+let levelTwoPlayerX = 0;
+let levelTwoPlayerY = 0;
 
 function getSavedUnlockedLevel() {
   try {
@@ -371,6 +377,7 @@ function resetPlayerAtEntrance() {
 function enterTrainingRoom() {
   levelScreen.hidden = true;
   trainingScreen.hidden = false;
+  levelTwoScreen.hidden = true;
   movementKeys.clear();
   resetCameraSequence();
   levelStartTime = Date.now();
@@ -383,8 +390,50 @@ function enterTrainingRoom() {
   }
 }
 
+function resetLevelTwoPlayer() {
+  if (!blockerRoom || !levelTwoPlayer) return;
+
+  levelTwoPlayerX = (blockerRoom.clientWidth - levelTwoPlayer.offsetWidth) / 2;
+  levelTwoPlayerY = blockerRoom.clientHeight - levelTwoPlayer.offsetHeight - Math.max(28, blockerRoom.clientHeight * 0.08);
+  clampLevelTwoPlayer();
+}
+
+function clampLevelTwoPlayer() {
+  if (!blockerRoom || !levelTwoPlayer) return;
+
+  const margin = 10;
+  const maxX = Math.max(margin, blockerRoom.clientWidth - levelTwoPlayer.offsetWidth - margin);
+  const maxY = Math.max(margin, blockerRoom.clientHeight - levelTwoPlayer.offsetHeight - margin);
+  levelTwoPlayerX = Math.min(Math.max(levelTwoPlayerX, margin), maxX);
+  levelTwoPlayerY = Math.min(Math.max(levelTwoPlayerY, margin), maxY);
+  levelTwoPlayer.style.left = `${levelTwoPlayerX}px`;
+  levelTwoPlayer.style.top = `${levelTwoPlayerY}px`;
+}
+
+function enterLevelTwo() {
+  if (getSavedUnlockedLevel() < 2) {
+    levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
+    return;
+  }
+
+  levelScreen.hidden = true;
+  trainingScreen.hidden = true;
+  levelTwoScreen.hidden = false;
+  movementKeys.clear();
+  levelTwoPlayer.classList.remove("is-moving");
+  resetLevelTwoPlayer();
+  previousFrameTime = null;
+
+  if (movementFrame === null) {
+    movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+  }
+}
+
 function updatePlayerMovement(timestamp) {
-  if (trainingScreen.hidden || levelCompleted) {
+  if (
+    (trainingScreen.hidden && levelTwoScreen.hidden)
+    || (!trainingScreen.hidden && levelCompleted)
+  ) {
     movementFrame = null;
     previousFrameTime = null;
     return;
@@ -406,16 +455,29 @@ function updatePlayerMovement(timestamp) {
   if (horizontal !== 0 || vertical !== 0) {
     const diagonalLength = Math.hypot(horizontal, vertical);
     const speed = 180;
-    playerX += (horizontal / diagonalLength) * speed * elapsed;
-    playerY += (vertical / diagonalLength) * speed * elapsed;
-    player.classList.add("is-moving");
-    clampPlayerPosition();
+    if (!levelTwoScreen.hidden) {
+      levelTwoPlayerX += (horizontal / diagonalLength) * speed * elapsed;
+      levelTwoPlayerY += (vertical / diagonalLength) * speed * elapsed;
+      levelTwoPlayer.classList.add("is-moving");
+      clampLevelTwoPlayer();
+    } else {
+      playerX += (horizontal / diagonalLength) * speed * elapsed;
+      playerY += (vertical / diagonalLength) * speed * elapsed;
+      player.classList.add("is-moving");
+      clampPlayerPosition();
+    }
   } else {
-    player.classList.remove("is-moving");
+    if (!levelTwoScreen.hidden) {
+      levelTwoPlayer.classList.remove("is-moving");
+    } else {
+      player.classList.remove("is-moving");
+    }
   }
 
-  updateCameraDetection();
-  updateHackInterface();
+  if (!trainingScreen.hidden) {
+    updateCameraDetection();
+    updateHackInterface();
+  }
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
 
@@ -428,6 +490,7 @@ startButton.addEventListener("click", () => {
 function showHome() {
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
+  levelTwoScreen.hidden = true;
   movementKeys.clear();
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   homeScreen.hidden = false;
@@ -453,15 +516,14 @@ replayLevelButton.addEventListener("click", () => {
 nextLevelButton.addEventListener("click", () => {
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   unlockLevelTwo();
-  trainingScreen.hidden = true;
-  levelScreen.hidden = false;
-  levelMessage.textContent = "LEVEL 2 UNLOCKED — MOVING BLOCKERS";
+  enterLevelTwo();
 });
 
 levelTwoButton.addEventListener("click", () => {
   if (levelTwoButton.disabled) return;
   levelTwoButton.classList.add("level-selected");
   levelMessage.textContent = "LEVEL 2 — MOVING BLOCKERS UNLOCKED";
+  enterLevelTwo();
 });
 
 backMenuButton.addEventListener("click", () => {
@@ -471,8 +533,15 @@ backMenuButton.addEventListener("click", () => {
   levelScreen.hidden = false;
 });
 
+levelTwoBackButton.addEventListener("click", () => {
+  levelTwoScreen.hidden = true;
+  movementKeys.clear();
+  levelTwoPlayer.classList.remove("is-moving");
+  levelScreen.hidden = false;
+});
+
 window.addEventListener("keydown", (event) => {
-  if (!trainingScreen.hidden && movementKeyCodes.has(event.code)) {
+  if ((!trainingScreen.hidden || !levelTwoScreen.hidden) && movementKeyCodes.has(event.code)) {
     event.preventDefault();
     movementKeys.add(event.code);
   }
@@ -490,9 +559,13 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => {
   movementKeys.clear();
   if (player) player.classList.remove("is-moving");
+  if (levelTwoPlayer) levelTwoPlayer.classList.remove("is-moving");
 });
 
-window.addEventListener("resize", clampPlayerPosition);
+window.addEventListener("resize", () => {
+  clampPlayerPosition();
+  clampLevelTwoPlayer();
+});
 
 howToPlayButton.addEventListener("click", () => {
   howToPlayDialog.showModal();
