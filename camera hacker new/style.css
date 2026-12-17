@@ -704,6 +704,114 @@ button {
   box-shadow: 0 0 22px rgba(164, 255, 104, 0.24);
 }
 
+.hack-interface.error {
+  color: #ff4653;
+  border-color: rgba(255, 70, 83, 0.82);
+  box-shadow: 0 0 22px rgba(255, 70, 83, 0.24);
+}
+
+.hack-interface.error .hack-progress {
+  border-color: rgba(255, 70, 83, 0.35);
+}
+
+.hack-interface.error .hack-progress span {
+  background: #ff4653;
+  box-shadow: 0 0 8px rgba(255, 70, 83, 0.8);
+}
+
+.sequence-panel {
+  position: absolute;
+  z-index: 28;
+  top: 18px;
+  left: 18px;
+  width: 230px;
+  padding: 11px 12px 10px;
+  border: 1px solid rgba(57, 199, 255, 0.38);
+  border-radius: 2px;
+  background: rgba(8, 13, 18, 0.94);
+  box-shadow: 0 0 24px rgba(57, 199, 255, 0.09);
+  font-family: var(--mono);
+}
+
+.sequence-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--blue);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.sequence-heading strong {
+  color: var(--green);
+  font-size: 9px;
+}
+
+.sequence-clue {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.sequence-clue b {
+  color: var(--green);
+  margin: 0 3px;
+}
+
+.sequence-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.sequence-steps span {
+  height: 18px;
+  border: 1px solid rgba(144, 180, 193, 0.28);
+  color: #71848d;
+  font-size: 8px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.sequence-steps span.current {
+  color: var(--blue);
+  border-color: var(--blue);
+  box-shadow: 0 0 10px rgba(57, 199, 255, 0.14);
+}
+
+.sequence-steps span.completed {
+  color: #080d12;
+  border-color: var(--green);
+  background: var(--green);
+  box-shadow: 0 0 10px rgba(164, 255, 104, 0.22);
+}
+
+.sequence-message {
+  min-height: 12px;
+  margin: 8px 0 0;
+  color: var(--green);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.sequence-panel.error .sequence-message {
+  color: #ff4653;
+}
+
+.sequence-panel.completed {
+  border-color: var(--green);
+  box-shadow: 0 0 26px rgba(164, 255, 104, 0.18);
+}
+
+.sequence-panel.completed .sequence-heading,
+.sequence-panel.completed .sequence-message {
+  color: var(--green);
+}
+
 .vision-cone {
   position: absolute;
   z-index: 1;

@@ -166,19 +166,19 @@
         <div class="floor-marker marker-right"></div>
       </div>
 
-      <div class="camera camera-one" role="img" aria-label="Fixed security camera 1">
+      <div class="camera camera-one" data-camera="1" role="img" aria-label="Fixed security camera 1">
         <span class="camera-mount"></span>
         <span class="camera-body"><i class="camera-lens"></i></span>
         <span class="vision-cone cone-one"></span>
       </div>
 
-      <div class="camera camera-two" role="img" aria-label="Fixed security camera 2">
+      <div class="camera camera-two" data-camera="2" role="img" aria-label="Fixed security camera 2">
         <span class="camera-mount"></span>
         <span class="camera-body"><i class="camera-lens"></i></span>
         <span class="vision-cone cone-two"></span>
       </div>
 
-      <div class="camera camera-three" role="img" aria-label="Fixed security camera 3">
+      <div class="camera camera-three" data-camera="3" role="img" aria-label="Fixed security camera 3">
         <span class="camera-mount"></span>
         <span class="camera-body"><i class="camera-lens"></i></span>
         <span class="vision-cone cone-three"></span>
@@ -197,6 +197,20 @@
           <span id="hack-progress-fill"></span>
         </div>
       </div>
+
+      <aside class="sequence-panel" id="sequence-panel" aria-label="Camera hacking sequence">
+        <div class="sequence-heading">
+          <span>SEQUENCE CLUE</span>
+          <strong id="sequence-progress-text">0 / 3</strong>
+        </div>
+        <div class="sequence-clue" id="sequence-clue">CAM 2 <b>→</b> CAM 1 <b>→</b> CAM 3</div>
+        <div class="sequence-steps" aria-label="Hacking sequence progress">
+          <span data-step="1">1</span>
+          <span data-step="2">2</span>
+          <span data-step="3">3</span>
+        </div>
+        <p class="sequence-message" id="sequence-message" role="status" aria-live="assertive">AWAITING CAMERA 2</p>
+      </aside>
 
       <div class="room-status" aria-hidden="true">
         <span>TRAINING BAY // 01</span>

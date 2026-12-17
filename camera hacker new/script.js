@@ -20,6 +20,10 @@ const cameras = Array.from(document.querySelectorAll(".camera"));
 const hackInterface = document.querySelector("#hack-interface");
 const hackText = document.querySelector("#hack-text");
 const hackProgressFill = document.querySelector("#hack-progress-fill");
+const sequencePanel = document.querySelector("#sequence-panel");
+const sequenceProgressText = document.querySelector("#sequence-progress-text");
+const sequenceMessage = document.querySelector("#sequence-message");
+const sequenceSteps = Array.from(document.querySelectorAll(".sequence-steps span"));
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -34,6 +38,41 @@ let nearbyCamera = null;
 let hackingCamera = null;
 let hackProgress = 0;
 let hackFrame = null;
+let wrongCameraAttempt = false;
+const cameraSequence = [2, 1, 3];
+let sequenceIndex = 0;
+
+function updateSequenceDisplay(message) {
+  if (!sequencePanel) return;
+
+  const progress = sequenceIndex;
+  sequenceProgressText.textContent = `${progress} / 3`;
+  sequencePanel.classList.toggle("completed", progress === cameraSequence.length);
+
+  sequenceSteps.forEach((step, index) => {
+    step.classList.toggle("completed", index < progress);
+    step.classList.toggle("current", index === progress && progress < cameraSequence.length);
+  });
+
+  if (message) {
+    sequenceMessage.textContent = message;
+  } else if (progress < cameraSequence.length) {
+    sequenceMessage.textContent = `AWAITING CAMERA ${cameraSequence[progress]}`;
+  } else {
+    sequenceMessage.textContent = "SEQUENCE COMPLETED";
+  }
+}
+
+function resetCameraSequence() {
+  sequenceIndex = 0;
+  sequencePanel.classList.remove("error", "completed");
+  cameras.forEach((camera) => {
+    camera.classList.remove("hacked");
+    const lens = camera.querySelector(".camera-lens");
+    if (lens) lens.removeAttribute("aria-label");
+  });
+  updateSequenceDisplay("AWAITING CAMERA 2");
+}
 
 function getNearestCamera() {
   if (!player) return null;
@@ -76,9 +115,11 @@ function updateHackInterface() {
   if (nearbyCamera) {
     hackInterface.hidden = false;
     if (!hackingCamera) {
-      hackInterface.classList.remove("hacking", "hacked");
-      hackText.textContent = "PRESS E TO HACK";
-      hackProgressFill.style.width = "0%";
+      if (!wrongCameraAttempt) {
+        hackInterface.classList.remove("hacking", "hacked", "error");
+        hackText.textContent = "PRESS E TO HACK";
+        hackProgressFill.style.width = "0%";
+      }
     }
   } else if (!hackingCamera) {
     hackInterface.hidden = true;
@@ -94,13 +135,38 @@ function updateHackInterface() {
 function startCameraHack() {
   if (hackingCamera || !nearbyCamera) return;
 
+  const cameraNumber = Number(nearbyCamera.dataset.camera);
+  const expectedCamera = cameraSequence[sequenceIndex];
+
+  if (cameraNumber !== expectedCamera) {
+    wrongCameraAttempt = true;
+    hackInterface.hidden = false;
+    hackInterface.classList.remove("hacking", "hacked");
+    hackInterface.classList.add("error");
+    hackText.textContent = "WRONG CAMERA — RETRY";
+    hackProgressFill.style.width = "0%";
+    sequencePanel.classList.add("error");
+    updateSequenceDisplay(`WRONG CAMERA — RETRY CAMERA ${expectedCamera}`);
+
+    window.setTimeout(() => {
+      if (hackInterface.classList.contains("error")) {
+        wrongCameraAttempt = false;
+        updateHackInterface();
+        sequencePanel.classList.remove("error");
+      }
+    }, 1800);
+    return;
+  }
+
+  wrongCameraAttempt = false;
   hackingCamera = nearbyCamera;
   hackProgress = 0;
   hackInterface.hidden = false;
-  hackInterface.classList.remove("hacked");
+  hackInterface.classList.remove("hacked", "error");
   hackInterface.classList.add("hacking");
   hackText.textContent = "HACKING 0%";
   hackProgressFill.style.width = "0%";
+  sequencePanel.classList.remove("error");
   hackFrame = window.requestAnimationFrame(updateCameraHack);
 }
 
@@ -151,18 +217,28 @@ function completeCameraHack() {
 
   hackingCamera.classList.add("hacked");
   const hackedCamera = hackingCamera;
+  const hackedCameraNumber = Number(hackedCamera.dataset.camera);
   hackingCamera = null;
   hackProgress = 100;
   updateCameraHack.startTime = undefined;
   hackFrame = null;
 
+  sequenceIndex += 1;
+
   hackInterface.hidden = false;
-  hackInterface.classList.remove("hacking");
+  hackInterface.classList.remove("hacking", "error");
   hackInterface.classList.add("hacked");
   hackText.textContent = "CAMERA HACKED";
   hackProgressFill.style.width = "100%";
   nearbyCamera = null;
   hackedCamera.querySelector(".camera-lens").setAttribute("aria-label", "Camera hacked");
+
+  if (sequenceIndex === cameraSequence.length) {
+    hackText.textContent = "SEQUENCE COMPLETED";
+    updateSequenceDisplay("SEQUENCE COMPLETED");
+  } else {
+    updateSequenceDisplay(`CAMERA ${hackedCameraNumber} HACKED — NEXT: CAMERA ${cameraSequence[sequenceIndex]}`);
+  }
 
   updateCameraDetection();
   window.setTimeout(() => {
@@ -220,6 +296,7 @@ function enterTrainingRoom() {
   levelScreen.hidden = true;
   trainingScreen.hidden = false;
   movementKeys.clear();
+  resetCameraSequence();
   resetPlayerAtEntrance();
   window.requestAnimationFrame(updateCameraDetection);
   previousFrameTime = null;
