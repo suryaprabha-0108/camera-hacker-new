@@ -10,7 +10,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="home-screen">
+  <main class="home-screen" id="home-screen">
     <header class="topbar">
       <a class="wordmark" href="#" aria-label="Camera Hacker home">
         <span class="wordmark-icon" aria-hidden="true"></span>
@@ -36,7 +36,7 @@
             HOW TO PLAY
           </button>
         </div>
-        <p class="phase-note">PHASE 01 <span>/</span> HOME SCREEN</p>
+        <p class="phase-note">PHASE 02 <span>/</span> LEVEL SELECTION</p>
         <p class="message" id="game-message" role="status" aria-live="polite"></p>
       </div>
 
@@ -64,12 +64,79 @@
     </footer>
   </main>
 
+  <main class="level-screen" id="level-screen" hidden>
+    <header class="topbar">
+      <button class="wordmark wordmark-button" id="level-home-wordmark" type="button" aria-label="Camera Hacker home">
+        <span class="wordmark-icon" aria-hidden="true"></span>
+        <span>G0331 <span class="wordmark-divider">/</span> SYSTEM</span>
+      </button>
+      <span class="system-status"><span class="status-dot"></span> SYSTEM ONLINE</span>
+    </header>
+
+    <section class="level-content" aria-labelledby="level-title">
+      <div class="level-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> MISSION DIRECTORY</p>
+          <h2 id="level-title">SELECT <span>LEVEL</span></h2>
+        </div>
+        <button class="back-button" id="back-home-button" type="button">
+          <span aria-hidden="true">←</span> BACK TO HOME
+        </button>
+      </div>
+
+      <div class="level-grid" aria-label="Available levels">
+        <button class="level-card level-unlocked" type="button" data-level="1" aria-label="Select level 1, Training Room">
+          <span class="level-number">01</span>
+          <span class="level-status"><span class="status-dot"></span> UNLOCKED</span>
+          <span class="level-name">TRAINING ROOM</span>
+          <span class="level-action">SELECT LEVEL <span aria-hidden="true">→</span></span>
+        </button>
+
+        <button class="level-card" type="button" data-level="2" disabled aria-label="Level 2, Moving Blockers, locked">
+          <span class="level-number">02</span>
+          <span class="level-status"><span class="lock-icon" aria-hidden="true"></span> LOCKED</span>
+          <span class="level-name">MOVING BLOCKERS</span>
+          <span class="level-action">LOCKED</span>
+        </button>
+
+        <button class="level-card" type="button" data-level="3" disabled aria-label="Level 3, Multiple Cameras, locked">
+          <span class="level-number">03</span>
+          <span class="level-status"><span class="lock-icon" aria-hidden="true"></span> LOCKED</span>
+          <span class="level-name">MULTIPLE CAMERAS</span>
+          <span class="level-action">LOCKED</span>
+        </button>
+
+        <button class="level-card" type="button" data-level="4" disabled aria-label="Level 4, Laser Security, locked">
+          <span class="level-number">04</span>
+          <span class="level-status"><span class="lock-icon" aria-hidden="true"></span> LOCKED</span>
+          <span class="level-name">LASER SECURITY</span>
+          <span class="level-action">LOCKED</span>
+        </button>
+
+        <button class="level-card" type="button" data-level="5" disabled aria-label="Level 5, Final Mission, locked">
+          <span class="level-number">05</span>
+          <span class="level-status"><span class="lock-icon" aria-hidden="true"></span> LOCKED</span>
+          <span class="level-name">FINAL MISSION</span>
+          <span class="level-action">LOCKED</span>
+        </button>
+      </div>
+
+      <p class="level-message" id="level-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <footer class="footer">
+      <span>G0331 — CAMERA HACKER</span>
+      <span>MISSION DIRECTORY <span class="footer-cursor">_</span></span>
+    </footer>
+  </main>
+
   <dialog class="help-dialog" id="how-to-play-dialog" aria-labelledby="dialog-title">
     <div class="dialog-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> QUICK BRIEFING</p>
       <h2 id="dialog-title">HOW TO PLAY</h2>
-      <p>This is the Phase 1 home screen. The game is not playable yet.</p>
-      <p>Use <strong>Start Game</strong> to check the project status. This screen is the starting point for the next development phases.</p>
+      <p>Select <strong>Start Game</strong>, then choose from the mission directory.</p>
+      <p>Level 1 — Training Room is currently unlocked. Levels 2 through 5 remain locked until future phases.</p>
+      <p>Use <strong>Back to Home</strong> to return to the main screen. Level selection is the start of the mission system.</p>
       <button class="button button-primary dialog-close" id="close-dialog-button" type="button">
         <span>GOT IT</span><span class="button-arrow" aria-hidden="true">→</span>
       </button>
