@@ -13,6 +13,9 @@ const trainingScreen = document.querySelector("#training-screen");
 const backMenuButton = document.querySelector("#back-menu-button");
 const trainingRoom = document.querySelector(".training-room");
 const player = document.querySelector(".player");
+const detectionStatus = document.querySelector("#detection-status");
+const detectionText = document.querySelector("#detection-text");
+const visionCones = Array.from(document.querySelectorAll(".vision-cone"));
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -34,6 +37,27 @@ function clampPlayerPosition() {
   playerY = Math.min(Math.max(playerY, margin), maxY);
   player.style.left = `${playerX}px`;
   player.style.top = `${playerY}px`;
+  updateCameraDetection();
+}
+
+function updateCameraDetection() {
+  if (!player || !detectionStatus || !detectionText || trainingScreen.hidden) return;
+
+  const playerRect = player.getBoundingClientRect();
+  const playerCenterX = playerRect.left + playerRect.width / 2;
+  const playerCenterY = playerRect.top + playerRect.height * 0.68;
+
+  const detected = visionCones.some((cone) => {
+    const coneRect = cone.getBoundingClientRect();
+    return playerCenterX >= coneRect.left
+      && playerCenterX <= coneRect.right
+      && playerCenterY >= coneRect.top
+      && playerCenterY <= coneRect.bottom;
+  });
+
+  detectionStatus.classList.toggle("detected", detected);
+  detectionStatus.classList.toggle("safe", !detected);
+  detectionText.textContent = detected ? "DETECTED!" : "SAFE";
 }
 
 function resetPlayerAtEntrance() {
@@ -49,6 +73,7 @@ function enterTrainingRoom() {
   trainingScreen.hidden = false;
   movementKeys.clear();
   resetPlayerAtEntrance();
+  window.requestAnimationFrame(updateCameraDetection);
   previousFrameTime = null;
 
   if (movementFrame === null) {
@@ -87,6 +112,7 @@ function updatePlayerMovement(timestamp) {
     player.classList.remove("is-moving");
   }
 
+  updateCameraDetection();
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
 
