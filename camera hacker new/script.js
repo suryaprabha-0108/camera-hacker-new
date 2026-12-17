@@ -46,6 +46,13 @@ const levelThreeRoom = document.querySelector(".multiple-camera-room");
 const levelThreePlayer = document.querySelector("#level-three-player");
 const levelThreeWalls = Array.from(document.querySelectorAll(".level-three-wall"));
 const levelThreeCrates = Array.from(document.querySelectorAll(".level-three-crate"));
+const levelThreeCameras = Array.from(document.querySelectorAll(".multi-camera"));
+const levelThreeCameraCones = Array.from(document.querySelectorAll(".multi-camera-cone"));
+const levelThreeHackInterface = document.querySelector("#level-three-hack-interface");
+const levelThreeHackText = document.querySelector("#level-three-hack-text");
+const levelThreeHackProgressFill = document.querySelector("#level-three-hack-progress-fill");
+const levelThreeCameraCount = document.querySelector("#level-three-camera-count");
+const levelThreeStatus = document.querySelector(".level-three-status");
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -88,6 +95,13 @@ let levelTwoCollisionAttempts = 0;
 let activeCompletedLevel = 1;
 let levelThreePlayerX = 0;
 let levelThreePlayerY = 0;
+let levelThreeNearbyCamera = null;
+let levelThreeHackingCamera = null;
+let levelThreeHackProgress = 0;
+let levelThreeHackFrame = null;
+let levelThreeHackStartTime = undefined;
+let levelThreeStartTime = 0;
+let levelThreeCompleted = false;
 
 function getSavedUnlockedLevel() {
   try {
@@ -787,6 +801,196 @@ function hasLevelThreeObstacleCollision() {
   });
 }
 
+function resetLevelThreeCameras() {
+  levelThreeCameras.forEach((camera) => camera.classList.remove("hacked"));
+  levelThreeNearbyCamera = null;
+  levelThreeHackingCamera = null;
+  levelThreeHackProgress = 0;
+  levelThreeHackStartTime = undefined;
+  levelThreeCompleted = false;
+  if (levelThreeHackFrame !== null) {
+    window.cancelAnimationFrame(levelThreeHackFrame);
+    levelThreeHackFrame = null;
+  }
+  if (levelThreeCameraCount) levelThreeCameraCount.textContent = "0 / 5";
+  if (levelThreeHackInterface) levelThreeHackInterface.hidden = true;
+  if (levelThreeStatus) {
+    levelThreeStatus.classList.remove("detected");
+    levelThreeStatus.classList.add("safe");
+  }
+}
+
+function getNearestLevelThreeCamera() {
+  if (!levelThreePlayer || levelThreeScreen.hidden) return null;
+
+  const playerRect = levelThreePlayer.getBoundingClientRect();
+  const playerCenterX = playerRect.left + playerRect.width / 2;
+  const playerCenterY = playerRect.top + playerRect.height * 0.68;
+  let nearest = null;
+  let nearestDistance = 210;
+
+  levelThreeCameras.forEach((camera) => {
+    if (camera.classList.contains("hacked")) return;
+    const cameraRect = camera.getBoundingClientRect();
+    const cameraCenterX = cameraRect.left + cameraRect.width / 2;
+    const cameraCenterY = cameraRect.top + cameraRect.height;
+    const distance = Math.hypot(
+      playerCenterX - cameraCenterX,
+      playerCenterY - cameraCenterY
+    );
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = camera;
+    }
+  });
+
+  return nearest;
+}
+
+function updateLevelThreeCameraDetection() {
+  if (!levelThreePlayer || levelThreeScreen.hidden || !levelThreeStatus) return;
+
+  const playerRect = levelThreePlayer.getBoundingClientRect();
+  const playerCenterX = playerRect.left + playerRect.width / 2;
+  const playerCenterY = playerRect.top + playerRect.height * 0.68;
+  const detected = levelThreeCameraCones.some((cone) => {
+    if (cone.parentElement.classList.contains("hacked")) return false;
+    const coneRect = cone.getBoundingClientRect();
+    return playerCenterX >= coneRect.left
+      && playerCenterX <= coneRect.right
+      && playerCenterY >= coneRect.top
+      && playerCenterY <= coneRect.bottom;
+  });
+
+  levelThreeStatus.classList.toggle("detected", detected);
+  levelThreeStatus.classList.toggle("safe", !detected);
+  const statusText = levelThreeStatus.querySelector("strong");
+  if (statusText) {
+    const hackedCount = levelThreeCameras.filter((camera) => camera.classList.contains("hacked")).length;
+    statusText.textContent = detected
+      ? `DETECTED // ${String(hackedCount).padStart(2, "0")} HACKED`
+      : `SECURITY GRID // ${String(hackedCount).padStart(2, "0")} HACKED`;
+  }
+}
+
+function updateLevelThreeHackInterface() {
+  if (!levelThreeHackInterface || levelThreeScreen.hidden) return;
+
+  if (levelThreeHackingCamera) {
+    levelThreeNearbyCamera = levelThreeHackingCamera;
+  } else {
+    levelThreeNearbyCamera = getNearestLevelThreeCamera();
+  }
+
+  if (levelThreeNearbyCamera) {
+    levelThreeHackInterface.hidden = false;
+    if (!levelThreeHackingCamera) {
+      levelThreeHackInterface.className = "level-three-hack-interface";
+      levelThreeHackText.textContent = "PRESS E TO HACK";
+      levelThreeHackProgressFill.style.width = "0%";
+    }
+  } else if (!levelThreeHackingCamera) {
+    levelThreeHackInterface.hidden = true;
+  }
+
+  if (!levelThreeHackInterface.hidden) {
+    const playerRect = levelThreePlayer.getBoundingClientRect();
+    const roomRect = levelThreeRoom.getBoundingClientRect();
+    levelThreeHackInterface.style.left = `${playerRect.left - roomRect.left + playerRect.width / 2}px`;
+    levelThreeHackInterface.style.top = `${playerRect.top - roomRect.top - 50}px`;
+  }
+}
+
+function startLevelThreeCameraHack() {
+  if (levelThreeHackingCamera || !levelThreeNearbyCamera) return;
+
+  levelThreeHackingCamera = levelThreeNearbyCamera;
+  levelThreeHackProgress = 0;
+  levelThreeHackStartTime = undefined;
+  levelThreeHackInterface.hidden = false;
+  levelThreeHackInterface.className = "level-three-hack-interface hacking";
+  levelThreeHackText.textContent = "HACKING 0%";
+  levelThreeHackProgressFill.style.width = "0%";
+  levelThreeHackFrame = window.requestAnimationFrame(updateLevelThreeCameraHack);
+}
+
+function failLevelThreeCameraHack(message = "HACK FAILED - TOO FAR") {
+  if (levelThreeHackFrame !== null) {
+    window.cancelAnimationFrame(levelThreeHackFrame);
+  }
+  levelThreeHackingCamera = null;
+  levelThreeHackProgress = 0;
+  levelThreeHackStartTime = undefined;
+  levelThreeHackFrame = null;
+  levelThreeHackInterface.className = "level-three-hack-interface error";
+  levelThreeHackText.textContent = message;
+  levelThreeHackProgressFill.style.width = "0%";
+  window.setTimeout(() => updateLevelThreeHackInterface(), 900);
+}
+
+function updateLevelThreeCameraHack(timestamp) {
+  if (!levelThreeHackingCamera || levelThreeScreen.hidden) {
+    failLevelThreeCameraHack("HACK CANCELLED");
+    return;
+  }
+
+  if (getNearestLevelThreeCamera() !== levelThreeHackingCamera) {
+    failLevelThreeCameraHack();
+    return;
+  }
+
+  if (levelThreeHackStartTime === undefined) levelThreeHackStartTime = timestamp;
+  levelThreeHackProgress = Math.min(100, ((timestamp - levelThreeHackStartTime) / 2300) * 100);
+  levelThreeHackProgressFill.style.width = `${levelThreeHackProgress}%`;
+  levelThreeHackText.textContent = `HACKING ${Math.round(levelThreeHackProgress)}%`;
+
+  if (levelThreeHackProgress >= 100) {
+    completeLevelThreeCameraHack();
+  } else {
+    levelThreeHackFrame = window.requestAnimationFrame(updateLevelThreeCameraHack);
+  }
+}
+
+function completeLevelThreeCameraHack() {
+  if (!levelThreeHackingCamera) return;
+
+  const hackedCamera = levelThreeHackingCamera;
+  hackedCamera.classList.add("hacked");
+  levelThreeHackingCamera = null;
+  levelThreeHackFrame = null;
+  levelThreeHackStartTime = undefined;
+  const hackedCount = levelThreeCameras.filter((camera) => camera.classList.contains("hacked")).length;
+  if (levelThreeCameraCount) levelThreeCameraCount.textContent = `${hackedCount} / 5`;
+
+  levelThreeHackInterface.className = "level-three-hack-interface hacked";
+  levelThreeHackText.textContent = hackedCount === 5 ? "ALL CAMERAS HACKED" : "CAMERA HACKED";
+  levelThreeHackProgressFill.style.width = "100%";
+  updateLevelThreeCameraDetection();
+
+  if (hackedCount === 5) completeLevelThree();
+
+  window.setTimeout(() => {
+    levelThreeHackInterface.className = "level-three-hack-interface";
+    updateLevelThreeHackInterface();
+  }, 1200);
+}
+
+function completeLevelThree() {
+  if (levelThreeCompleted) return;
+  levelThreeCompleted = true;
+  activeCompletedLevel = 3;
+  movementKeys.clear();
+  levelThreePlayer.classList.remove("is-moving");
+  const elapsedMilliseconds = Date.now() - levelThreeStartTime;
+  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
+  const score = Math.max(100, 10000 - elapsedSeconds * 100);
+  victoryTitle.innerHTML = "LEVEL 3 <span>COMPLETED!</span>";
+  victoryMessage.textContent = "All five security cameras have been hacked.";
+  completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
+  completionScore.textContent = String(score).padStart(4, "0");
+  if (levelCompleteDialog && !levelCompleteDialog.open) levelCompleteDialog.showModal();
+}
+
 function enterLevelThree() {
   if (getSavedUnlockedLevel() < 3) {
     levelMessage.textContent = "COMPLETE LEVEL 2 TO UNLOCK LEVEL 3";
@@ -799,7 +1003,11 @@ function enterLevelThree() {
   levelThreeScreen.hidden = false;
   movementKeys.clear();
   levelThreePlayer.classList.remove("is-moving");
+  resetLevelThreeCameras();
   resetLevelThreePlayer();
+  levelThreeStartTime = Date.now();
+  updateLevelThreeCameraDetection();
+  updateLevelThreeHackInterface();
   previousFrameTime = null;
 
   if (movementFrame === null) {
@@ -839,6 +1047,7 @@ function updatePlayerMovement(timestamp) {
     (trainingScreen.hidden && levelTwoScreen.hidden && levelThreeScreen.hidden)
     || (!trainingScreen.hidden && levelCompleted)
     || (!levelTwoScreen.hidden && levelTwoCompleted)
+    || (!levelThreeScreen.hidden && levelThreeCompleted)
   ) {
     movementFrame = null;
     previousFrameTime = null;
@@ -912,6 +1121,9 @@ function updatePlayerMovement(timestamp) {
     }
     updateLevelTwoCameraDetection();
     updateLevelTwoHackInterface();
+  } else if (!levelThreeScreen.hidden) {
+    updateLevelThreeCameraDetection();
+    updateLevelThreeHackInterface();
   }
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
@@ -965,6 +1177,8 @@ nextLevelButton.addEventListener("click", () => {
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   if (activeCompletedLevel === 2) {
     unlockLevelThree();
+    enterLevelThree();
+  } else if (activeCompletedLevel === 3) {
     enterLevelThree();
   } else {
     unlockLevelTwo();
@@ -1029,6 +1243,10 @@ window.addEventListener("keydown", (event) => {
   if (!levelTwoScreen.hidden && event.code === "KeyE" && !event.repeat) {
     event.preventDefault();
     startLevelTwoCameraHack();
+  }
+  if (!levelThreeScreen.hidden && event.code === "KeyE" && !event.repeat) {
+    event.preventDefault();
+    startLevelThreeCameraHack();
   }
 });
 

@@ -378,8 +378,15 @@
         <span class="player-visor"></span>
       </div>
 
+      <div class="level-three-hack-interface" id="level-three-hack-interface" hidden aria-live="polite">
+        <strong id="level-three-hack-text">PRESS E TO HACK</strong>
+        <div class="level-three-hack-progress" aria-label="Camera hacking progress">
+          <span id="level-three-hack-progress-fill"></span>
+        </div>
+      </div>
+
       <aside class="multi-camera-panel" aria-label="Level 3 camera network">
-        <div><span>CAMERA NETWORK</span><strong>5 ACTIVE</strong></div>
+        <div><span>CAMERA NETWORK</span><strong id="level-three-camera-count">0 / 5</strong></div>
         <div class="multi-camera-leds" aria-hidden="true">
           <i></i><i></i><i></i><i></i><i></i>
         </div>
