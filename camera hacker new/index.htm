@@ -399,6 +399,71 @@
     </section>
   </main>
 
+  <main class="level-four-screen" id="level-four-screen" hidden>
+    <header class="training-hud level-four-hud">
+      <div class="hud-level">
+        <span class="hud-label">CURRENT MISSION</span>
+        <strong>LEVEL 4 <span>/</span> LASER SECURITY</strong>
+      </div>
+      <span class="movement-hint">WASD / ARROWS TO MOVE</span>
+      <div class="level-four-status" id="level-four-status">
+        <span class="detection-dot"></span>
+        <strong id="level-four-status-text">SECURITY GRID // SAFE</strong>
+      </div>
+      <button class="back-menu-button" id="level-four-back-button" type="button">
+        <span aria-hidden="true">←</span> BACK TO MENU
+      </button>
+    </header>
+
+    <section class="laser-security-room" aria-label="Level 4 Laser Security room">
+      <div class="laser-ceiling" aria-hidden="true"></div>
+      <div class="laser-floor-grid" aria-hidden="true"></div>
+      <div class="laser-back-wall" aria-hidden="true"><span>LASER CONTROL // 04</span></div>
+
+      <div class="level-four-wall wall-four-a" aria-label="Navigation wall A"></div>
+      <div class="level-four-wall wall-four-b" aria-label="Navigation wall B"></div>
+      <div class="level-four-wall wall-four-c" aria-label="Navigation wall C"></div>
+      <div class="level-four-wall wall-four-d" aria-label="Navigation wall D"></div>
+      <div class="level-four-crate crate-four-a" aria-label="Navigation obstacle"></div>
+      <div class="level-four-crate crate-four-b" aria-label="Navigation obstacle"></div>
+      <div class="level-four-crate crate-four-c" aria-label="Navigation obstacle"></div>
+
+      <div class="laser-emitter laser-emitter-one" data-laser="1" aria-label="Laser emitter 1">
+        <span class="laser-emitter-core"></span>
+        <span class="laser-beam laser-beam-one"></span>
+      </div>
+      <div class="laser-emitter laser-emitter-two" data-laser="2" aria-label="Laser emitter 2">
+        <span class="laser-emitter-core"></span>
+        <span class="laser-beam laser-beam-two"></span>
+      </div>
+      <div class="laser-emitter laser-emitter-three" data-laser="3" aria-label="Laser emitter 3">
+        <span class="laser-emitter-core"></span>
+        <span class="laser-beam laser-beam-three"></span>
+      </div>
+      <div class="laser-emitter laser-emitter-four" data-laser="4" aria-label="Laser emitter 4">
+        <span class="laser-emitter-core"></span>
+        <span class="laser-beam laser-beam-four"></span>
+      </div>
+
+      <div class="player level-four-player" id="level-four-player" role="img" aria-label="Player character in the laser security room">
+        <span class="player-shadow"></span>
+        <span class="player-body"></span>
+        <span class="player-head"></span>
+        <span class="player-visor"></span>
+      </div>
+
+      <aside class="laser-security-panel" aria-label="Laser security system">
+        <div><span>LASER GRID</span><strong>4 ACTIVE</strong></div>
+        <div class="laser-status-leds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </aside>
+
+      <div class="laser-room-status" aria-hidden="true">
+        <span>SECTOR // 04</span>
+        <span><i></i> LASER GRID ACTIVE</span>
+      </div>
+    </section>
+  </main>
+
   <dialog class="victory-dialog" id="level-complete-dialog" aria-labelledby="victory-title">
     <div class="victory-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> MISSION STATUS</p>
