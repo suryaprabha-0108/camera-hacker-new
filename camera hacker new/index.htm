@@ -130,6 +130,51 @@
     </footer>
   </main>
 
+  <main class="training-screen" id="training-screen" hidden>
+    <header class="training-hud">
+      <div class="hud-level">
+        <span class="hud-label">CURRENT MISSION</span>
+        <strong>LEVEL 1 <span>/</span> TRAINING ROOM</strong>
+      </div>
+      <button class="back-menu-button" id="back-menu-button" type="button">
+        <span aria-hidden="true">←</span> BACK TO MENU
+      </button>
+    </header>
+
+    <section class="training-room" aria-label="Training room level">
+      <div class="room-ceiling" aria-hidden="true"></div>
+      <div class="room-wall room-wall-left" aria-hidden="true">
+        <span class="wall-panel"></span>
+      </div>
+      <div class="room-wall room-wall-right" aria-hidden="true">
+        <span class="wall-panel"></span>
+      </div>
+      <div class="room-wall room-wall-back" aria-hidden="true">
+        <div class="back-door">
+          <span>EXIT</span>
+          <i></i>
+        </div>
+      </div>
+      <div class="room-floor" aria-hidden="true">
+        <div class="floor-grid"></div>
+        <div class="floor-marker marker-left"></div>
+        <div class="floor-marker marker-right"></div>
+      </div>
+
+      <div class="player" role="img" aria-label="Player character at the entrance">
+        <span class="player-shadow"></span>
+        <span class="player-body"></span>
+        <span class="player-head"></span>
+        <span class="player-visor"></span>
+      </div>
+
+      <div class="room-status" aria-hidden="true">
+        <span>TRAINING BAY // 01</span>
+        <span><i class="status-dot"></i> ENVIRONMENT ONLINE</span>
+      </div>
+    </section>
+  </main>
+
   <dialog class="help-dialog" id="how-to-play-dialog" aria-labelledby="dialog-title">
     <div class="dialog-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> QUICK BRIEFING</p>

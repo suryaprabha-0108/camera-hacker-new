@@ -9,6 +9,8 @@ const backHomeButton = document.querySelector("#back-home-button");
 const levelHomeWordmark = document.querySelector("#level-home-wordmark");
 const levelMessage = document.querySelector("#level-message");
 const levelOneButton = document.querySelector('[data-level="1"]');
+const trainingScreen = document.querySelector("#training-screen");
+const backMenuButton = document.querySelector("#back-menu-button");
 
 startButton.addEventListener("click", () => {
   homeScreen.hidden = true;
@@ -18,6 +20,7 @@ startButton.addEventListener("click", () => {
 
 function showHome() {
   levelScreen.hidden = true;
+  trainingScreen.hidden = true;
   homeScreen.hidden = false;
   levelOneButton.classList.remove("level-selected");
   levelMessage.textContent = "";
@@ -30,6 +33,13 @@ levelHomeWordmark.addEventListener("click", showHome);
 levelOneButton.addEventListener("click", () => {
   levelOneButton.classList.add("level-selected");
   levelMessage.textContent = "LEVEL 1 — TRAINING ROOM SELECTED";
+  levelScreen.hidden = true;
+  trainingScreen.hidden = false;
+});
+
+backMenuButton.addEventListener("click", () => {
+  trainingScreen.hidden = true;
+  levelScreen.hidden = false;
 });
 
 howToPlayButton.addEventListener("click", () => {

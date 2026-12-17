@@ -46,7 +46,8 @@ button {
 }
 
 .home-screen[hidden],
-.level-screen[hidden] {
+.level-screen[hidden],
+.training-screen[hidden] {
   display: none;
 }
 
@@ -256,6 +257,323 @@ button {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.11em;
+}
+
+.training-screen {
+  display: grid;
+  height: 100vh;
+  min-height: 480px;
+  grid-template-rows: 74px minmax(0, 1fr);
+  overflow: hidden;
+  background: #05090d;
+}
+
+.training-hud {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(18px, 3vw, 44px);
+  border-bottom: 1px solid rgba(57, 199, 255, 0.2);
+  background: rgba(8, 13, 18, 0.96);
+}
+
+.hud-level {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--mono);
+}
+
+.hud-label {
+  color: var(--green);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.hud-level strong {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.hud-level strong span {
+  color: var(--blue);
+  padding: 0 5px;
+}
+
+.back-menu-button {
+  min-height: 38px;
+  padding: 0 13px;
+  color: var(--text);
+  border: 1px solid rgba(144, 180, 193, 0.28);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.back-menu-button span {
+  margin-right: 7px;
+  color: var(--green);
+}
+
+.back-menu-button:hover,
+.back-menu-button:focus-visible {
+  color: var(--green);
+  border-color: var(--green);
+  outline: none;
+}
+
+.training-room {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  perspective: 900px;
+  background:
+    linear-gradient(90deg, rgba(57, 199, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(57, 199, 255, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 40%, rgba(24, 91, 111, 0.24), transparent 45%);
+  background-size: 60px 60px, 60px 60px, auto;
+}
+
+.room-ceiling {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 24%;
+  width: 52%;
+  height: 24%;
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(rgba(57, 199, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 199, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(180deg, #111a20, #080d12);
+  background-size: 38px 38px, 38px 38px, auto;
+  border-bottom: 1px solid rgba(57, 199, 255, 0.26);
+}
+
+.room-wall-back {
+  position: absolute;
+  z-index: 3;
+  top: 21%;
+  left: 27%;
+  width: 46%;
+  height: 48%;
+  border: 1px solid rgba(57, 199, 255, 0.15);
+  background:
+    linear-gradient(rgba(57, 199, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 199, 255, 0.07) 1px, transparent 1px),
+    #0b1116;
+  background-size: 44px 44px;
+  box-shadow: 0 0 70px rgba(57, 199, 255, 0.06);
+}
+
+.room-wall {
+  position: absolute;
+  z-index: 4;
+  top: 20%;
+  bottom: 18%;
+  width: 28%;
+  background:
+    linear-gradient(rgba(57, 199, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 199, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(135deg, #101921, #080d12);
+  background-size: 52px 52px;
+  border: 1px solid rgba(57, 199, 255, 0.12);
+}
+
+.room-wall-left {
+  left: 0;
+  clip-path: polygon(0 0, 100% 14%, 100% 100%, 0 85%);
+  transform: perspective(700px) rotateY(12deg);
+  transform-origin: left;
+}
+
+.room-wall-right {
+  right: 0;
+  clip-path: polygon(0 14%, 100% 0, 100% 85%, 0 100%);
+  transform: perspective(700px) rotateY(-12deg);
+  transform-origin: right;
+}
+
+.wall-panel {
+  position: absolute;
+  top: 32%;
+  width: 32%;
+  height: 25%;
+  border: 1px solid rgba(164, 255, 104, 0.12);
+  box-shadow: inset 0 0 24px rgba(57, 199, 255, 0.04);
+}
+
+.room-wall-left .wall-panel {
+  right: 18%;
+}
+
+.room-wall-right .wall-panel {
+  left: 18%;
+}
+
+.back-door {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 32%;
+  height: 58%;
+  transform: translateX(-50%);
+  border: 1px solid rgba(57, 199, 255, 0.35);
+  border-bottom: 0;
+  background: linear-gradient(90deg, rgba(57, 199, 255, 0.04), transparent 30%, rgba(57, 199, 255, 0.04));
+  box-shadow: 0 0 28px rgba(57, 199, 255, 0.07);
+}
+
+.back-door span {
+  position: absolute;
+  top: 14%;
+  left: 50%;
+  color: #78909b;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  transform: translateX(-50%);
+}
+
+.back-door i {
+  position: absolute;
+  top: 50%;
+  right: 12%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+}
+
+.room-floor {
+  position: absolute;
+  z-index: 5;
+  bottom: -5%;
+  left: 12%;
+  width: 76%;
+  height: 46%;
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+  border-top: 1px solid rgba(57, 199, 255, 0.28);
+  background: #080d12;
+  overflow: hidden;
+}
+
+.floor-grid {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(57, 199, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 199, 255, 0.16) 1px, transparent 1px);
+  background-size: 100% 17%, 12.5% 100%;
+  transform: perspective(500px) rotateX(58deg) scale(1.25);
+  transform-origin: 50% 0;
+}
+
+.floor-marker {
+  position: absolute;
+  top: 47%;
+  width: 28%;
+  height: 1px;
+  background: rgba(164, 255, 104, 0.38);
+  box-shadow: 0 0 8px rgba(164, 255, 104, 0.18);
+}
+
+.marker-left {
+  left: 2%;
+  transform: rotate(18deg);
+}
+
+.marker-right {
+  right: 2%;
+  transform: rotate(-18deg);
+}
+
+.player {
+  position: absolute;
+  z-index: 12;
+  bottom: 9%;
+  left: 50%;
+  width: 82px;
+  height: 150px;
+  transform: translateX(-50%);
+}
+
+.player-shadow {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 74px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.75);
+  filter: blur(3px);
+  transform: translateX(-50%);
+}
+
+.player-body {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  width: 48px;
+  height: 78px;
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, #151d24, #344650 48%, #151d24);
+  border: 1px solid rgba(57, 199, 255, 0.3);
+  transform: translateX(-50%);
+  box-shadow: 0 0 18px rgba(57, 199, 255, 0.12);
+}
+
+.player-head {
+  position: absolute;
+  z-index: 2;
+  bottom: 86px;
+  left: 50%;
+  width: 38px;
+  height: 42px;
+  border: 1px solid rgba(57, 199, 255, 0.35);
+  border-radius: 48% 48% 38% 38%;
+  background: linear-gradient(135deg, #263640, #0b1116);
+  transform: translateX(-50%);
+  box-shadow: 0 0 16px rgba(57, 199, 255, 0.08);
+}
+
+.player-visor {
+  position: absolute;
+  z-index: 3;
+  bottom: 101px;
+  left: 50%;
+  width: 30px;
+  height: 8px;
+  border: 1px solid rgba(164, 255, 104, 0.55);
+  background: rgba(164, 255, 104, 0.2);
+  transform: translateX(-50%);
+  box-shadow: 0 0 10px rgba(164, 255, 104, 0.45);
+}
+
+.room-status {
+  position: absolute;
+  z-index: 13;
+  right: 18px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  color: #71848d;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.11em;
+}
+
+.room-status i {
+  display: inline-block;
+  margin-right: 5px;
 }
 
 .topbar,
@@ -691,6 +1009,33 @@ h1 span {
     padding: 0 24px;
   }
 
+  .training-screen {
+    grid-template-rows: 68px minmax(0, 1fr);
+  }
+
+  .training-hud {
+    padding: 0 16px;
+  }
+
+  .room-wall-back {
+    left: 24%;
+    width: 52%;
+  }
+
+  .room-wall {
+    width: 25%;
+  }
+
+  .room-floor {
+    left: 5%;
+    width: 90%;
+  }
+
+  .player {
+    bottom: 8%;
+    transform: translateX(-50%) scale(0.86);
+  }
+
   .topbar {
     min-height: 70px;
   }
@@ -729,6 +1074,34 @@ h1 span {
 @media (max-width: 420px) {
   .system-status {
     font-size: 9px;
+  }
+
+  .training-hud {
+    min-width: 320px;
+  }
+
+  .hud-label {
+    display: none;
+  }
+
+  .hud-level strong {
+    max-width: 150px;
+    font-size: 9px;
+  }
+
+  .back-menu-button {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 8px;
+  }
+
+  .room-status {
+    display: none;
+  }
+
+  .player {
+    bottom: 7%;
+    transform: translateX(-50%) scale(0.72);
   }
 
   .footer {
