@@ -187,6 +187,7 @@ let timerDeadline = 0;
 let timerInterval = null;
 let timerWarning30Shown = false;
 let timerWarning10Shown = false;
+let currentLevelScore = 0;
 const levelMovementSpeeds = {
   1: 170,
   2: 172,
@@ -308,6 +309,54 @@ function formatCountdownTime(totalSeconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function updateScoreHud() {
+  if (activeLifeLevel < 1) return;
+  const hud = document.querySelector(`#level-${activeLifeLevel}-score`);
+  if (!hud) return;
+  const value = hud.querySelector("strong");
+  if (value) value.textContent = String(Math.max(0, currentLevelScore)).padStart(4, "0");
+}
+
+function resetLevelScore(levelNumber) {
+  activeLifeLevel = levelNumber;
+  currentLevelScore = 0;
+  updateScoreHud();
+}
+
+function addScore(points) {
+  currentLevelScore = Math.max(0, currentLevelScore + points);
+  updateScoreHud();
+}
+
+function finalizeLevelScore(elapsedMilliseconds) {
+  const remainingSeconds = activeTimerLevel === null
+    ? timerRemainingSeconds
+    : timerRemainingSeconds;
+  const quickBonus = remainingSeconds * 10;
+  const lifeBonus = playerLives * 500;
+  const finalScore = Math.max(100, currentLevelScore + quickBonus + lifeBonus);
+  currentLevelScore = finalScore;
+  updateScoreHud();
+  completionScore.textContent = String(finalScore).padStart(4, "0");
+
+  let savedScores = {};
+  try {
+    savedScores = JSON.parse(localStorage.getItem("cameraHackerLevelScores") || "{}");
+  } catch (error) {
+    savedScores = {};
+  }
+  savedScores[String(activeLifeLevel)] = finalScore;
+  const totalScore = Object.values(savedScores).reduce((sum, score) =>
+    sum + (Number.isFinite(Number(score)) ? Number(score) : 0), 0);
+  try {
+    localStorage.setItem("cameraHackerLevelScores", JSON.stringify(savedScores));
+    localStorage.setItem("cameraHackerTotalScore", String(totalScore));
+  } catch (error) {
+    // Completion scores remain visible even when storage is unavailable.
+  }
+  return finalScore;
+}
+
 function updateLevelTimerHud() {
   if (activeTimerLevel === null) return;
   const timer = document.querySelector(`#level-${activeTimerLevel}-timer`);
@@ -366,7 +415,9 @@ function startLevelTimer(levelNumber) {
 function resetLevelLives(levelNumber) {
   activeLifeLevel = levelNumber;
   playerLives = 3;
+  currentLevelScore = 0;
   updateLifeHud();
+  updateScoreHud();
 }
 
 function updateLifeHud() {
@@ -388,6 +439,11 @@ function getActivePlayerElement() {
 function loseLife(reason = "Camera detected") {
   if (playerLives <= 0) return;
   playerLives -= 1;
+  if (/laser/i.test(reason)) {
+    addScore(-500);
+  } else if (/camera|caught|detected/i.test(reason)) {
+    addScore(-300);
+  }
 
   const hud = document.querySelector(`#level-${activeLifeLevel}-lives`);
   if (hud) {
@@ -491,13 +547,11 @@ function completeLevelOne() {
   activeCompletedLevel = 1;
   movementKeys.clear();
   const elapsedMilliseconds = Date.now() - levelStartTime;
-  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
-  const score = Math.max(100, 10000 - elapsedSeconds * 100 - wrongAttempts * 500);
+  const score = finalizeLevelScore(elapsedMilliseconds);
 
   victoryTitle.innerHTML = "LEVEL 1 <span>COMPLETED!</span>";
   victoryMessage.textContent = "All camera signals have been secured in sequence.";
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
-  completionScore.textContent = String(score).padStart(4, "0");
   unlockLevelTwo();
 
   try {
@@ -690,6 +744,7 @@ function cancelCameraHack() {
 function completeCameraHack() {
   if (!hackingCamera) return;
 
+  addScore(1000);
   hackingCamera.classList.add("hacked");
   const hackedCamera = hackingCamera;
   const hackedCameraNumber = Number(hackedCamera.dataset.camera);
@@ -1040,13 +1095,11 @@ function completeLevelTwo() {
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
   const elapsedMilliseconds = Date.now() - levelTwoStartTime;
-  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
-  const score = Math.max(100, 10000 - elapsedSeconds * 100 - levelTwoCollisionAttempts * 300);
+  const score = finalizeLevelScore(elapsedMilliseconds);
 
   victoryTitle.innerHTML = "LEVEL 2 <span>COMPLETED!</span>";
   victoryMessage.textContent = "All three security cameras have been hacked.";
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
-  completionScore.textContent = String(score).padStart(4, "0");
   unlockLevelThree();
 
   try {
@@ -1066,6 +1119,7 @@ function completeLevelTwo() {
 function completeLevelTwoCameraHack() {
   if (!levelTwoHackingCamera) return;
 
+  addScore(1000);
   const hackedCamera = levelTwoHackingCamera;
   const cameraNumber = Number(hackedCamera.dataset.levelCamera);
   hackedCamera.classList.add("hacked");
@@ -1310,6 +1364,7 @@ function updateLevelThreeCameraHack(timestamp) {
 function completeLevelThreeCameraHack() {
   if (!levelThreeHackingCamera) return;
 
+  addScore(1000);
   const hackedCamera = levelThreeHackingCamera;
   hackedCamera.classList.add("hacked");
   levelThreeHackingCamera = null;
@@ -1339,12 +1394,10 @@ function completeLevelThree() {
   movementKeys.clear();
   levelThreePlayer.classList.remove("is-moving");
   const elapsedMilliseconds = Date.now() - levelThreeStartTime;
-  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
-  const score = Math.max(100, 10000 - elapsedSeconds * 100);
+  const score = finalizeLevelScore(elapsedMilliseconds);
   victoryTitle.innerHTML = "LEVEL 3 <span>COMPLETED!</span>";
   victoryMessage.textContent = "All five security cameras have been hacked.";
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
-  completionScore.textContent = String(score).padStart(4, "0");
   unlockLevelFour();
   try {
     localStorage.setItem("cameraHackerLevel3Completion", JSON.stringify({
@@ -1626,6 +1679,7 @@ function updateLevelFourCameraHack(timestamp) {
 
 function completeLevelFourCameraHack() {
   if (!levelFourHackingCamera) return;
+  addScore(1000);
   const hackedCamera = levelFourHackingCamera;
   const cameraNumber = Number(hackedCamera.dataset.levelFourCamera);
   hackedCamera.classList.add("hacked");
@@ -1926,6 +1980,7 @@ function updateLevelFiveCameraHack(timestamp) {
 
 function completeLevelFiveCameraHack() {
   if (!levelFiveHackingCamera) return;
+  addScore(1000);
   const hackedCamera = levelFiveHackingCamera;
   const cameraNumber = Number(hackedCamera.dataset.levelFiveCamera);
   hackedCamera.classList.add("hacked");
@@ -1959,13 +2014,11 @@ function completeLevelFive() {
   movementKeys.clear();
   levelFivePlayer.classList.remove("is-moving");
   const elapsedMilliseconds = Date.now() - levelFiveStartTime;
-  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
-  const score = Math.max(100, 15000 - elapsedSeconds * 100 - levelFiveWrongAttempts * 500 - levelFiveLaserHits * 500);
+  const score = finalizeLevelScore(elapsedMilliseconds);
 
   victoryTitle.innerHTML = "LEVEL 5-FINAL MISSION <span>COMPLETED!</span>";
   victoryMessage.textContent = "All six security cameras have been hacked in the correct sequence.";
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
-  completionScore.textContent = String(score).padStart(4, "0");
   try {
     localStorage.setItem("cameraHackerLevel5Completion", JSON.stringify({
       timeMilliseconds: elapsedMilliseconds,
@@ -2021,12 +2074,10 @@ function completeLevelFour() {
   movementKeys.clear();
   levelFourPlayer.classList.remove("is-moving");
   const elapsedMilliseconds = Date.now() - levelFourStartTime;
-  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
-  const score = Math.max(100, 10000 - elapsedSeconds * 100 - levelFourLaserHits * 500);
+  const score = finalizeLevelScore(elapsedMilliseconds);
   victoryTitle.innerHTML = "LEVEL 4 <span>COMPLETED!</span>";
   victoryMessage.textContent = "The laser grid and all security cameras have been secured.";
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
-  completionScore.textContent = String(score).padStart(4, "0");
   unlockLevelFive();
   try {
     localStorage.setItem("cameraHackerLevel4Completion", JSON.stringify({
