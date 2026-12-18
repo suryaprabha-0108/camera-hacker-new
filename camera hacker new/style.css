@@ -3038,6 +3038,80 @@ h1 span {
 .level-five-obstacle-b { left: 47%; bottom: 18%; }
 .level-five-obstacle-c { right: 10%; bottom: 14%; }
 
+.level-five-laser-emitter {
+  position: absolute;
+  z-index: 19;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 70, 83, 0.68);
+  border-radius: 50%;
+  background: radial-gradient(circle, #6d2028 0 18%, #181014 20% 58%, #08070a 60%);
+  box-shadow: 0 0 18px rgba(255, 70, 83, 0.34);
+}
+
+.level-five-laser-core {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: #ff4653;
+  box-shadow: 0 0 14px #ff4653, 0 0 28px rgba(255, 70, 83, 0.75);
+  animation: laser-pulse 0.72s ease-in-out infinite alternate;
+}
+
+.level-five-laser-one { left: 6%; top: 36%; }
+.level-five-laser-two { right: 6%; top: 34%; }
+.level-five-laser-three { left: 25%; top: 44%; }
+.level-five-laser-four { right: 24%; top: 43%; }
+
+.level-five-laser-beam {
+  position: absolute;
+  z-index: 18;
+  height: 5px;
+  border: 1px solid rgba(255, 210, 213, 0.82);
+  background: #ff4653;
+  box-shadow: 0 0 8px #ff4653, 0 0 18px rgba(255, 70, 83, 0.95), 0 0 34px rgba(255, 70, 83, 0.48);
+  transform-origin: 0 50%;
+  animation: laser-pulse 0.72s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.level-five-beam-one { left: 32px; top: 16px; width: 250px; transform: rotate(38deg); }
+.level-five-beam-two { right: 32px; top: 16px; width: 250px; transform-origin: 100% 50%; transform: rotate(142deg); }
+.level-five-beam-three { left: 32px; top: 16px; width: 240px; transform: rotate(68deg); }
+.level-five-beam-four { left: 32px; top: 16px; width: 220px; transform: rotate(112deg); }
+
+.level-five-laser-warning {
+  position: absolute;
+  z-index: 50;
+  top: 15%;
+  left: 50%;
+  min-width: 220px;
+  padding: 11px 16px;
+  color: #fff2f3;
+  border: 1px solid #ff4653;
+  border-radius: 2px;
+  background: rgba(95, 9, 16, 0.96);
+  box-shadow: 0 0 24px rgba(255, 70, 83, 0.68);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: laser-warning-flash 0.22s ease-in-out 4 alternate;
+}
+
+.final-mission-room.level-five-laser-active {
+  box-shadow: inset 0 0 90px rgba(255, 70, 83, 0.38);
+  animation: laser-room-flash 0.22s ease-in-out 4 alternate;
+}
+
+.level-five-player.level-five-laser-hit {
+  filter: drop-shadow(0 0 14px #ff4653);
+  animation: player-laser-flash 0.18s ease-in-out 5 alternate;
+}
+
 .final-control-room {
   position: absolute;
   z-index: 20;
