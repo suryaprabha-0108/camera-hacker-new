@@ -3163,6 +3163,102 @@ h1 span {
   box-shadow: 0 0 12px rgba(57, 199, 255, 0.95);
 }
 
+.level-five-camera-cone {
+  position: absolute;
+  z-index: 31;
+  top: 24px;
+  left: 20px;
+  width: 180px;
+  height: 160px;
+  clip-path: polygon(0 0, 20% 0, 100% 100%, 0 100%);
+  border-left: 1px solid rgba(164, 255, 104, 0.48);
+  background: linear-gradient(135deg, rgba(164, 255, 104, 0.28), rgba(57, 199, 255, 0.035) 68%);
+  opacity: 0.82;
+  transform-origin: 20px 0;
+  animation: camera-scan 4s ease-in-out infinite alternate;
+}
+
+.level-five-cone-one { transform: rotate(58deg); }
+.level-five-cone-two { transform: rotate(72deg); }
+.level-five-cone-three { transform: rotate(82deg); }
+.level-five-cone-four { transform: scaleX(-1) rotate(72deg); }
+.level-five-cone-five { transform: scaleX(-1) rotate(58deg); }
+.level-five-cone-six { transform: rotate(218deg); }
+
+.level-five-camera.hacked .level-five-camera-body i {
+  border-color: #37513f;
+  background: radial-gradient(circle, #d9ffd0 0 12%, #74d68b 14% 38%, #2f7a48 40% 58%, #090d10 60%);
+  box-shadow: 0 0 12px rgba(164, 255, 104, 0.8);
+}
+
+.level-five-camera.hacked .level-five-camera-body {
+  border-color: rgba(164, 255, 104, 0.48);
+}
+
+.level-five-camera.hacked .level-five-camera-cone {
+  display: none;
+}
+
+.level-five-hack-interface {
+  position: absolute;
+  z-index: 30;
+  width: 170px;
+  padding: 9px 10px 8px;
+  color: var(--green);
+  border: 1px solid rgba(164, 255, 104, 0.58);
+  border-radius: 2px;
+  background: rgba(8, 13, 18, 0.96);
+  font-family: var(--mono);
+  text-align: center;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.level-five-hack-interface strong {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+
+.level-five-hack-progress {
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(164, 255, 104, 0.25);
+  background: #080d10;
+}
+
+.level-five-hack-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(164, 255, 104, 0.8);
+  transition: width 80ms linear;
+}
+
+.level-five-hack-interface.hacking {
+  color: var(--blue);
+  border-color: rgba(57, 199, 255, 0.58);
+}
+
+.level-five-hack-interface.hacking .level-five-hack-progress span {
+  background: var(--blue);
+  box-shadow: 0 0 8px rgba(57, 199, 255, 0.8);
+}
+
+.level-five-hack-interface.hacked {
+  color: var(--green);
+  border-color: var(--green);
+  box-shadow: 0 0 22px rgba(164, 255, 104, 0.24);
+}
+
+.level-five-hack-interface.error {
+  color: #ff4653;
+  border-color: rgba(255, 70, 83, 0.82);
+}
+
 .level-five-camera-one { left: 7%; top: 20%; }
 .level-five-camera-two { left: 28%; top: 13%; }
 .level-five-camera-three { left: 50%; top: 10%; transform: translateX(-50%); }

@@ -79,6 +79,12 @@ const levelFivePlayer = document.querySelector("#level-five-player");
 const levelFiveWalls = Array.from(document.querySelectorAll(".level-five-wall"));
 const levelFiveObstacles = Array.from(document.querySelectorAll(".level-five-obstacle"));
 const levelFiveStatusText = document.querySelector("#level-five-status-text");
+const levelFiveCameras = Array.from(document.querySelectorAll(".level-five-camera"));
+const levelFiveCameraCones = Array.from(document.querySelectorAll(".level-five-camera-cone"));
+const levelFiveHackInterface = document.querySelector("#level-five-hack-interface");
+const levelFiveHackText = document.querySelector("#level-five-hack-text");
+const levelFiveHackProgressFill = document.querySelector("#level-five-hack-progress-fill");
+const levelFiveCameraLeds = Array.from(document.querySelectorAll(".final-camera-leds i"));
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -143,6 +149,16 @@ let levelFourCompleted = false;
 let levelFourLaserHits = 0;
 let levelFivePlayerX = 0;
 let levelFivePlayerY = 0;
+let levelFiveNearbyCamera = null;
+let levelFiveHackingCamera = null;
+let levelFiveHackProgress = 0;
+let levelFiveHackFrame = null;
+let levelFiveHackStartTime = undefined;
+let levelFiveStartTime = 0;
+let levelFiveCompleted = false;
+let levelFiveSequenceIndex = 0;
+let levelFiveWrongAttempts = 0;
+const levelFiveCameraSequence = [4, 1, 6, 2, 5, 3];
 
 function getSavedUnlockedLevel() {
   try {
@@ -1411,6 +1427,198 @@ function hasLevelFiveObstacleCollision() {
   });
 }
 
+function resetLevelFiveCameras() {
+  levelFiveCameras.forEach((camera) => camera.classList.remove("hacked"));
+  levelFiveCameraLeds.forEach((led) => led.classList.remove("hacked"));
+  levelFiveNearbyCamera = null;
+  levelFiveHackingCamera = null;
+  levelFiveHackProgress = 0;
+  levelFiveHackStartTime = undefined;
+  levelFiveSequenceIndex = 0;
+  levelFiveWrongAttempts = 0;
+  levelFiveCompleted = false;
+  levelFiveStartTime = Date.now();
+  if (levelFiveHackFrame !== null) {
+    window.cancelAnimationFrame(levelFiveHackFrame);
+    levelFiveHackFrame = null;
+  }
+  if (levelFiveHackInterface) levelFiveHackInterface.hidden = true;
+  if (levelFiveStatusText) levelFiveStatusText.textContent = "CONTROL CORE // OFFLINE";
+}
+
+function getNearestLevelFiveCamera() {
+  if (!levelFivePlayer || levelFiveScreen.hidden) return null;
+  const playerRect = levelFivePlayer.getBoundingClientRect();
+  const centerX = playerRect.left + playerRect.width / 2;
+  const centerY = playerRect.top + playerRect.height * 0.68;
+  let nearest = null;
+  let nearestDistance = 210;
+
+  levelFiveCameras.forEach((camera) => {
+    if (camera.classList.contains("hacked")) return;
+    const rect = camera.getBoundingClientRect();
+    const distance = Math.hypot(
+      centerX - (rect.left + rect.width / 2),
+      centerY - (rect.top + rect.height)
+    );
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = camera;
+    }
+  });
+  return nearest;
+}
+
+function updateLevelFiveDetection() {
+  if (!levelFivePlayer || !levelFiveStatusText || levelFiveScreen.hidden) return;
+  const playerRect = levelFivePlayer.getBoundingClientRect();
+  const centerX = playerRect.left + playerRect.width / 2;
+  const centerY = playerRect.top + playerRect.height * 0.68;
+  const detected = levelFiveCameraCones.some((cone) => {
+    if (cone.parentElement.classList.contains("hacked")) return false;
+    const rect = cone.getBoundingClientRect();
+    return centerX >= rect.left && centerX <= rect.right
+      && centerY >= rect.top && centerY <= rect.bottom;
+  });
+  levelFiveStatusText.textContent = detected
+    ? "CAMERA DETECTED // AVOID"
+    : "CONTROL CORE // OFFLINE";
+}
+
+function updateLevelFiveHackInterface() {
+  if (!levelFiveHackInterface || levelFiveScreen.hidden) return;
+  levelFiveNearbyCamera = levelFiveHackingCamera
+    ? levelFiveHackingCamera
+    : getNearestLevelFiveCamera();
+
+  if (levelFiveNearbyCamera) {
+    levelFiveHackInterface.hidden = false;
+    if (!levelFiveHackingCamera) {
+      levelFiveHackInterface.className = "level-five-hack-interface";
+      levelFiveHackText.textContent = "PRESS E TO HACK";
+      levelFiveHackProgressFill.style.width = "0%";
+    }
+  } else if (!levelFiveHackingCamera) {
+    levelFiveHackInterface.hidden = true;
+  }
+
+  if (!levelFiveHackInterface.hidden) {
+    const playerRect = levelFivePlayer.getBoundingClientRect();
+    const roomRect = levelFiveRoom.getBoundingClientRect();
+    levelFiveHackInterface.style.left = `${playerRect.left - roomRect.left + playerRect.width / 2}px`;
+    levelFiveHackInterface.style.top = `${playerRect.top - roomRect.top - 50}px`;
+  }
+}
+
+function cancelLevelFiveCameraHack(message = "") {
+  if (levelFiveHackFrame !== null) window.cancelAnimationFrame(levelFiveHackFrame);
+  levelFiveHackingCamera = null;
+  levelFiveHackProgress = 0;
+  levelFiveHackStartTime = undefined;
+  levelFiveHackFrame = null;
+  if (message) {
+    levelFiveHackInterface.hidden = false;
+    levelFiveHackInterface.className = "level-five-hack-interface error";
+    levelFiveHackText.textContent = message;
+    levelFiveHackProgressFill.style.width = "0%";
+  }
+  updateLevelFiveHackInterface();
+}
+
+function startLevelFiveCameraHack() {
+  if (levelFiveCompleted || levelFiveHackingCamera || !levelFiveNearbyCamera) return;
+  const cameraNumber = Number(levelFiveNearbyCamera.dataset.levelFiveCamera);
+  const expectedCamera = levelFiveCameraSequence[levelFiveSequenceIndex];
+  if (cameraNumber !== expectedCamera) {
+    levelFiveWrongAttempts += 1;
+    levelFiveHackInterface.hidden = false;
+    levelFiveHackInterface.className = "level-five-hack-interface error";
+    levelFiveHackText.textContent = `WRONG CAMERA — TRY CAM ${expectedCamera}`;
+    levelFiveHackProgressFill.style.width = "0%";
+    window.setTimeout(() => updateLevelFiveHackInterface(), 1800);
+    return;
+  }
+
+  levelFiveHackingCamera = levelFiveNearbyCamera;
+  levelFiveHackProgress = 0;
+  levelFiveHackStartTime = undefined;
+  levelFiveHackInterface.hidden = false;
+  levelFiveHackInterface.className = "level-five-hack-interface hacking";
+  levelFiveHackText.textContent = "HACKING 0%";
+  levelFiveHackProgressFill.style.width = "0%";
+  levelFiveHackFrame = window.requestAnimationFrame(updateLevelFiveCameraHack);
+}
+
+function updateLevelFiveCameraHack(timestamp) {
+  if (!levelFiveHackingCamera || levelFiveScreen.hidden) {
+    cancelLevelFiveCameraHack();
+    return;
+  }
+  if (getNearestLevelFiveCamera() !== levelFiveHackingCamera) {
+    cancelLevelFiveCameraHack("HACK FAILED - TOO FAR");
+    return;
+  }
+  if (levelFiveHackStartTime === undefined) levelFiveHackStartTime = timestamp;
+  levelFiveHackProgress = Math.min(100, ((timestamp - levelFiveHackStartTime) / 2600) * 100);
+  levelFiveHackProgressFill.style.width = `${levelFiveHackProgress}%`;
+  levelFiveHackText.textContent = `HACKING ${Math.round(levelFiveHackProgress)}%`;
+  if (levelFiveHackProgress >= 100) completeLevelFiveCameraHack();
+  else levelFiveHackFrame = window.requestAnimationFrame(updateLevelFiveCameraHack);
+}
+
+function completeLevelFiveCameraHack() {
+  if (!levelFiveHackingCamera) return;
+  const hackedCamera = levelFiveHackingCamera;
+  const cameraNumber = Number(hackedCamera.dataset.levelFiveCamera);
+  hackedCamera.classList.add("hacked");
+  levelFiveHackingCamera = null;
+  levelFiveHackFrame = null;
+  levelFiveHackStartTime = undefined;
+  levelFiveSequenceIndex += 1;
+
+  const led = levelFiveCameraLeds[cameraNumber - 1];
+  if (led) led.classList.add("hacked");
+  levelFiveHackInterface.hidden = false;
+  levelFiveHackInterface.className = "level-five-hack-interface hacked";
+  levelFiveHackProgressFill.style.width = "100%";
+  levelFiveHackText.textContent = levelFiveSequenceIndex === levelFiveCameraSequence.length
+    ? "ALL CAMERAS HACKED"
+    : `CAMERA ${cameraNumber} HACKED — NEXT: CAM ${levelFiveCameraSequence[levelFiveSequenceIndex]}`;
+  updateLevelFiveDetection();
+
+  if (levelFiveSequenceIndex === levelFiveCameraSequence.length) completeLevelFive();
+  window.setTimeout(() => {
+    levelFiveHackInterface.className = "level-five-hack-interface";
+    updateLevelFiveHackInterface();
+  }, 1200);
+}
+
+function completeLevelFive() {
+  if (levelFiveCompleted) return;
+  levelFiveCompleted = true;
+  activeCompletedLevel = 5;
+  movementKeys.clear();
+  levelFivePlayer.classList.remove("is-moving");
+  const elapsedMilliseconds = Date.now() - levelFiveStartTime;
+  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
+  const score = Math.max(100, 15000 - elapsedSeconds * 100 - levelFiveWrongAttempts * 500);
+
+  victoryTitle.innerHTML = "LEVEL 5-FINAL MISSION <span>COMPLETED!</span>";
+  victoryMessage.textContent = "All six security cameras have been hacked in the correct sequence.";
+  completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
+  completionScore.textContent = String(score).padStart(4, "0");
+  try {
+    localStorage.setItem("cameraHackerLevel5Completion", JSON.stringify({
+      timeMilliseconds: elapsedMilliseconds,
+      score,
+      wrongAttempts: levelFiveWrongAttempts
+    }));
+  } catch (error) {
+    // Completion remains valid even when storage is unavailable.
+  }
+  if (levelCompleteDialog && !levelCompleteDialog.open) levelCompleteDialog.showModal();
+}
+
 function enterLevelFive() {
   if (getSavedUnlockedLevel() < 5) {
     levelMessage.textContent = "COMPLETE LEVEL 4 TO UNLOCK LEVEL 5";
@@ -1426,6 +1634,7 @@ function enterLevelFive() {
   levelFiveScreen.hidden = false;
   movementKeys.clear();
   levelFivePlayer.classList.remove("is-moving");
+  resetLevelFiveCameras();
   resetLevelFivePlayer();
   if (levelFiveStatusText) levelFiveStatusText.textContent = "CONTROL CORE // OFFLINE";
   previousFrameTime = null;
@@ -1559,6 +1768,7 @@ function updatePlayerMovement(timestamp) {
     || (!levelTwoScreen.hidden && levelTwoCompleted)
     || (!levelThreeScreen.hidden && levelThreeCompleted)
     || (!levelFourScreen.hidden && levelFourCompleted)
+    || (!levelFiveScreen.hidden && levelFiveCompleted)
   ) {
     movementFrame = null;
     previousFrameTime = null;
@@ -1664,6 +1874,8 @@ function updatePlayerMovement(timestamp) {
     updateLevelThreeHackInterface();
   } else if (!levelFiveScreen.hidden) {
     levelFivePlayer.classList.toggle("is-moving", movementKeys.size > 0);
+    updateLevelFiveDetection();
+    updateLevelFiveHackInterface();
   } else if (!levelFourScreen.hidden) {
     if (hasLevelFourLaserCollision()) resetLevelFourAfterLaser();
     updateLevelFourDetection();
@@ -1717,6 +1929,8 @@ replayLevelButton.addEventListener("click", () => {
     enterLevelThree();
   } else if (activeCompletedLevel === 4) {
     enterLevelFour();
+  } else if (activeCompletedLevel === 5) {
+    enterLevelFive();
   } else {
     enterTrainingRoom();
   }
@@ -1732,6 +1946,8 @@ nextLevelButton.addEventListener("click", () => {
     enterLevelFour();
   } else if (activeCompletedLevel === 4) {
     unlockLevelFive();
+    enterLevelFive();
+  } else if (activeCompletedLevel === 5) {
     enterLevelFive();
   } else {
     unlockLevelTwo();
@@ -1805,6 +2021,7 @@ levelFourBackButton.addEventListener("click", () => {
 levelFiveBackButton.addEventListener("click", () => {
   levelFiveScreen.hidden = true;
   movementKeys.clear();
+  cancelLevelFiveCameraHack();
   levelFivePlayer.classList.remove("is-moving");
   levelScreen.hidden = false;
 });
@@ -1833,6 +2050,10 @@ window.addEventListener("keydown", (event) => {
   if (!levelFourScreen.hidden && event.code === "KeyE" && !event.repeat) {
     event.preventDefault();
     startLevelFourCameraHack();
+  }
+  if (!levelFiveScreen.hidden && event.code === "KeyE" && !event.repeat) {
+    event.preventDefault();
+    startLevelFiveCameraHack();
   }
 });
 
