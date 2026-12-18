@@ -164,6 +164,10 @@ let levelFiveWrongAttempts = 0;
 let levelFiveLaserHits = 0;
 let levelFiveCollisionLocked = false;
 let levelFiveLaserTimer = null;
+let cameraEscapeLevel = null;
+let cameraEscapeDeadline = 0;
+let cameraEscapeInterval = null;
+const cameraEscapeSuppressUntil = {};
 const levelFiveCameraSequence = [4, 1, 6, 2, 5, 3];
 
 function getSavedUnlockedLevel() {
@@ -255,6 +259,70 @@ function formatCompletionTime(milliseconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function clearCameraEscapeCountdown() {
+  if (cameraEscapeInterval !== null) {
+    window.clearInterval(cameraEscapeInterval);
+    cameraEscapeInterval = null;
+  }
+  cameraEscapeLevel = null;
+  cameraEscapeDeadline = 0;
+}
+
+function processCameraEscape(levelId, detected, statusElement, textElement, safeText, resetPlayer) {
+  if (!statusElement || !textElement) return;
+
+  if (cameraEscapeLevel !== null && cameraEscapeLevel !== levelId) {
+    clearCameraEscapeCountdown();
+  }
+
+  if (!detected) {
+    if (cameraEscapeLevel === levelId) clearCameraEscapeCountdown();
+    statusElement.classList.remove("detected");
+    statusElement.classList.add("safe");
+    textElement.textContent = safeText;
+    return;
+  }
+
+  if (cameraEscapeSuppressUntil[levelId] && Date.now() < cameraEscapeSuppressUntil[levelId]) {
+    statusElement.classList.remove("detected");
+    statusElement.classList.add("safe");
+    textElement.textContent = safeText;
+    return;
+  }
+
+  if (cameraEscapeLevel !== levelId) {
+    if (cameraEscapeInterval !== null) {
+      window.clearInterval(cameraEscapeInterval);
+    }
+    cameraEscapeLevel = levelId;
+    cameraEscapeDeadline = Date.now() + 3000;
+    cameraEscapeInterval = window.setInterval(() => {
+      if (cameraEscapeLevel !== levelId) return;
+      const remaining = Math.max(0, (cameraEscapeDeadline - Date.now()) / 1000);
+      statusElement.classList.add("detected");
+      statusElement.classList.remove("safe");
+      textElement.textContent = `DETECTED! ESCAPE ${remaining.toFixed(1)}s`;
+      if (remaining <= 0) {
+        clearCameraEscapeCountdown();
+        cameraEscapeSuppressUntil[levelId] = Date.now() + 900;
+        textElement.textContent = "RESETTING — START POSITION";
+        statusElement.classList.add("detected");
+        if (typeof resetPlayer === "function") resetPlayer();
+        window.setTimeout(() => {
+          statusElement.classList.remove("detected");
+          statusElement.classList.add("safe");
+          textElement.textContent = safeText;
+        }, 600);
+      }
+    }, 100);
+  }
+
+  statusElement.classList.add("detected");
+  statusElement.classList.remove("safe");
+  const remaining = Math.max(0, (cameraEscapeDeadline - Date.now()) / 1000);
+  textElement.textContent = `DETECTED! ESCAPE ${remaining.toFixed(1)}s`;
 }
 
 function completeLevelOne() {
@@ -527,9 +595,17 @@ function updateCameraDetection() {
       && playerCenterY <= coneRect.bottom;
   });
 
-  detectionStatus.classList.toggle("detected", detected);
-  detectionStatus.classList.toggle("safe", !detected);
-  detectionText.textContent = detected ? "DETECTED!" : "SAFE";
+  processCameraEscape(
+    "level1",
+    detected,
+    detectionStatus,
+    detectionText,
+    "SAFE",
+    () => {
+      cancelCameraHack();
+      resetPlayerAtEntrance();
+    }
+  );
 }
 
 function resetPlayerAtEntrance() {
@@ -677,10 +753,17 @@ function updateLevelTwoCameraDetection() {
       && playerCenterY <= coneRect.bottom;
   });
 
-  levelTwoStatus.classList.toggle("detected", detected);
-  levelTwoStatus.classList.toggle("safe", !detected);
-  levelTwoStatus.classList.remove("collision");
-  levelTwoStatusText.textContent = detected ? "DETECTED!" : "SAFE";
+  processCameraEscape(
+    "level2",
+    detected,
+    levelTwoStatus,
+    levelTwoStatusText,
+    "SAFE",
+    () => {
+      cancelLevelTwoCameraHack();
+      resetLevelTwoPlayer();
+    }
+  );
 }
 
 function getNearestLevelTwoCamera() {
@@ -902,6 +985,12 @@ function hasLevelThreeObstacleCollision() {
   });
 }
 
+function cancelLevelThreeCameraHack(message = "HACK CANCELLED") {
+  if (typeof failLevelThreeCameraHack === "function") {
+    failLevelThreeCameraHack(message);
+  }
+}
+
 function resetLevelThreeCameras() {
   levelThreeCameras.forEach((camera) => camera.classList.remove("hacked"));
   levelThreeNearbyCamera = null;
@@ -963,15 +1052,19 @@ function updateLevelThreeCameraDetection() {
       && playerCenterY <= coneRect.bottom;
   });
 
-  levelThreeStatus.classList.toggle("detected", detected);
-  levelThreeStatus.classList.toggle("safe", !detected);
   const statusText = levelThreeStatus.querySelector("strong");
-  if (statusText) {
-    const hackedCount = levelThreeCameras.filter((camera) => camera.classList.contains("hacked")).length;
-    statusText.textContent = detected
-      ? `DETECTED // ${String(hackedCount).padStart(2, "0")} HACKED`
-      : `SECURITY GRID // ${String(hackedCount).padStart(2, "0")} HACKED`;
-  }
+  const hackedCount = levelThreeCameras.filter((camera) => camera.classList.contains("hacked")).length;
+  processCameraEscape(
+    "level3",
+    detected,
+    levelThreeStatus,
+    statusText,
+    `SECURITY GRID // ${String(hackedCount).padStart(2, "0")} HACKED`,
+    () => {
+      cancelLevelThreeCameraHack();
+      resetLevelThreePlayer();
+    }
+  );
 }
 
 function updateLevelThreeHackInterface() {
@@ -1277,10 +1370,17 @@ function updateLevelFourDetection() {
   if (levelFourCollisionLocked) return;
   const hackedCount = levelFourCameras.filter((camera) => camera.classList.contains("hacked")).length;
   const detected = isLevelFourCameraDetected();
-  levelFourStatus.classList.toggle("detected", detected);
-  levelFourStatusText.textContent = detected
-    ? `CAMERA DETECTED // ${hackedCount} HACKED`
-    : `SECURITY GRID // SAFE`;
+  processCameraEscape(
+    "level4",
+    detected,
+    levelFourStatus,
+    levelFourStatusText,
+    "SECURITY GRID // SAFE",
+    () => {
+      cancelLevelFourCameraHack();
+      resetLevelFourPlayer();
+    }
+  );
 }
 
 function updateLevelFourHackInterface() {
@@ -1557,9 +1657,17 @@ function updateLevelFiveDetection() {
     return centerX >= rect.left && centerX <= rect.right
       && centerY >= rect.top && centerY <= rect.bottom;
   });
-  levelFiveStatusText.textContent = detected
-    ? "CAMERA DETECTED // AVOID"
-    : "CONTROL CORE // OFFLINE";
+  processCameraEscape(
+    "level5",
+    detected,
+    document.querySelector("#level-five-status"),
+    levelFiveStatusText,
+    "CONTROL CORE // OFFLINE",
+    () => {
+      cancelLevelFiveCameraHack();
+      resetLevelFivePlayer();
+    }
+  );
 }
 
 function updateLevelFiveHackInterface() {
@@ -1986,6 +2094,7 @@ startButton.addEventListener("click", () => {
 });
 
 function showHome() {
+  clearCameraEscapeCountdown();
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = true;
@@ -2080,6 +2189,7 @@ levelFiveButton.addEventListener("click", () => {
 });
 
 backMenuButton.addEventListener("click", () => {
+  clearCameraEscapeCountdown();
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   trainingScreen.hidden = true;
   movementKeys.clear();
@@ -2087,6 +2197,7 @@ backMenuButton.addEventListener("click", () => {
 });
 
 levelTwoBackButton.addEventListener("click", () => {
+  clearCameraEscapeCountdown();
   levelTwoScreen.hidden = true;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
@@ -2100,6 +2211,7 @@ levelTwoBackButton.addEventListener("click", () => {
 });
 
 levelThreeBackButton.addEventListener("click", () => {
+  clearCameraEscapeCountdown();
   levelThreeScreen.hidden = true;
   movementKeys.clear();
   levelThreePlayer.classList.remove("is-moving");
@@ -2107,6 +2219,7 @@ levelThreeBackButton.addEventListener("click", () => {
 });
 
 levelFourBackButton.addEventListener("click", () => {
+  clearCameraEscapeCountdown();
   levelFourScreen.hidden = true;
   movementKeys.clear();
   cancelLevelFourCameraHack();
@@ -2115,6 +2228,7 @@ levelFourBackButton.addEventListener("click", () => {
 });
 
 levelFiveBackButton.addEventListener("click", () => {
+  clearCameraEscapeCountdown();
   levelFiveScreen.hidden = true;
   movementKeys.clear();
   cancelLevelFiveCameraHack();

@@ -2939,6 +2939,19 @@ h1 span {
   transform: translateY(-50%);
 }
 
+.level-five-status.safe {
+  color: var(--green);
+  border-color: rgba(164, 255, 104, 0.62);
+}
+
+.level-five-status.detected {
+  color: #ff4653;
+  border-color: #ff4653;
+  background: rgba(65, 8, 12, 0.94);
+  box-shadow: 0 0 24px rgba(255, 70, 83, 0.42);
+  animation: detection-pulse 600ms ease-in-out infinite alternate;
+}
+
 .final-mission-room {
   position: relative;
   min-height: 0;
