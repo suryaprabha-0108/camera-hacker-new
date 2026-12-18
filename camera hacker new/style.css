@@ -317,6 +317,59 @@ button {
   transform: translate(-50%, -50%);
 }
 
+.mission-timer {
+  display: flex;
+  min-width: 82px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-left: auto;
+  margin-right: 14px;
+  border: 1px solid rgba(57, 199, 255, 0.38);
+  border-radius: 2px;
+  background: rgba(7, 14, 18, 0.92);
+  font-family: var(--mono);
+}
+
+.mission-timer span {
+  color: #71848d;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.mission-timer strong {
+  color: var(--blue);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-timer.timer-warning {
+  border-color: rgba(255, 199, 84, 0.72);
+  background: rgba(49, 35, 10, 0.92);
+  animation: timer-warning-pulse 1s ease-in-out infinite alternate;
+}
+
+.mission-timer.timer-warning strong {
+  color: #ffc754;
+}
+
+.mission-timer.timer-critical {
+  border-color: rgba(255, 70, 83, 0.9);
+  background: rgba(70, 12, 18, 0.94);
+  animation: timer-warning-pulse 0.45s ease-in-out infinite alternate;
+}
+
+.mission-timer.timer-critical strong {
+  color: #ff4653;
+}
+
+@keyframes timer-warning-pulse {
+  from { box-shadow: 0 0 4px currentColor; }
+  to { box-shadow: 0 0 14px currentColor; }
+}
+
 .detection-status {
   position: absolute;
   top: 50%;

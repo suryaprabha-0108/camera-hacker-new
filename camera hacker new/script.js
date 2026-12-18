@@ -174,6 +174,19 @@ const cameraEscapeSuppressUntil = {};
 let playerLives = 3;
 let activeLifeLevel = 1;
 const levelFiveCameraSequence = [4, 1, 6, 2, 5, 3];
+const levelTimeLimits = {
+  1: 120,
+  2: 150,
+  3: 180,
+  4: 210,
+  5: 240
+};
+let activeTimerLevel = null;
+let timerRemainingSeconds = 0;
+let timerDeadline = 0;
+let timerInterval = null;
+let timerWarning30Shown = false;
+let timerWarning10Shown = false;
 const levelMovementSpeeds = {
   1: 170,
   2: 172,
@@ -280,6 +293,76 @@ function formatCompletionTime(milliseconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function stopLevelTimer() {
+  if (timerInterval !== null) {
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  activeTimerLevel = null;
+}
+
+function formatCountdownTime(totalSeconds) {
+  const safeSeconds = Math.max(0, totalSeconds);
+  const minutes = Math.floor(safeSeconds / 60);
+  const seconds = safeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function updateLevelTimerHud() {
+  if (activeTimerLevel === null) return;
+  const timer = document.querySelector(`#level-${activeTimerLevel}-timer`);
+  if (!timer) return;
+  const value = timer.querySelector("strong");
+  const label = timer.querySelector("span");
+  if (value) value.textContent = formatCountdownTime(timerRemainingSeconds);
+  timer.classList.toggle("timer-warning", timerRemainingSeconds <= 30 && timerRemainingSeconds > 0);
+  timer.classList.toggle("timer-critical", timerRemainingSeconds <= 10 && timerRemainingSeconds > 0);
+  if (label) {
+    label.textContent = timerRemainingSeconds <= 10
+      ? "10 SEC!"
+      : timerRemainingSeconds <= 30
+        ? "30 SEC"
+        : "TIME";
+  }
+  timer.setAttribute("aria-label", `Time remaining ${formatCountdownTime(timerRemainingSeconds)}`);
+  timer.setAttribute("aria-live", timerRemainingSeconds <= 30 ? "assertive" : "off");
+}
+
+function showTimerGameOver() {
+  stopLevelTimer();
+  movementKeys.clear();
+  clearCameraEscapeCountdown();
+  if (gameOverMessage) {
+    gameOverMessage.textContent = `Time limit reached. Retry Level ${activeLifeLevel}.`;
+  }
+  if (gameOverDialog && !gameOverDialog.open) gameOverDialog.showModal();
+}
+
+function startLevelTimer(levelNumber) {
+  stopLevelTimer();
+  activeTimerLevel = levelNumber;
+  timerRemainingSeconds = levelTimeLimits[levelNumber] || 120;
+  timerDeadline = Date.now() + timerRemainingSeconds * 1000;
+  timerWarning30Shown = false;
+  timerWarning10Shown = false;
+  updateLevelTimerHud();
+  timerInterval = window.setInterval(() => {
+    if (activeTimerLevel !== levelNumber) return;
+    timerRemainingSeconds = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    updateLevelTimerHud();
+
+    if (timerRemainingSeconds <= 30 && !timerWarning30Shown) {
+      timerWarning30Shown = true;
+      if (gameOverMessage) gameOverMessage.textContent = "30 seconds remaining.";
+    }
+    if (timerRemainingSeconds <= 10 && !timerWarning10Shown) {
+      timerWarning10Shown = true;
+      if (gameOverMessage) gameOverMessage.textContent = "10 seconds remaining.";
+    }
+    if (timerRemainingSeconds <= 0) showTimerGameOver();
+  }, 250);
+}
+
 function resetLevelLives(levelNumber) {
   activeLifeLevel = levelNumber;
   playerLives = 3;
@@ -326,6 +409,7 @@ function loseLife(reason = "Camera detected") {
 
   if (playerLives <= 0) {
     movementKeys.clear();
+    stopLevelTimer();
     clearCameraEscapeCountdown();
     if (gameOverMessage) {
       gameOverMessage.textContent = `${reason}. No lives remaining. Retry this mission.`;
@@ -403,6 +487,7 @@ function completeLevelOne() {
   if (levelCompleted) return;
 
   levelCompleted = true;
+  stopLevelTimer();
   activeCompletedLevel = 1;
   movementKeys.clear();
   const elapsedMilliseconds = Date.now() - levelStartTime;
@@ -693,6 +778,7 @@ function resetPlayerAtEntrance() {
 
 function enterTrainingRoom() {
   resetLevelLives(1);
+  startLevelTimer(1);
   levelScreen.hidden = true;
   trainingScreen.hidden = false;
   levelTwoScreen.hidden = true;
@@ -949,6 +1035,7 @@ function completeLevelTwo() {
   if (levelTwoCompleted) return;
 
   levelTwoCompleted = true;
+  stopLevelTimer();
   activeCompletedLevel = 2;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
@@ -1247,6 +1334,7 @@ function completeLevelThreeCameraHack() {
 function completeLevelThree() {
   if (levelThreeCompleted) return;
   levelThreeCompleted = true;
+  stopLevelTimer();
   activeCompletedLevel = 3;
   movementKeys.clear();
   levelThreePlayer.classList.remove("is-moving");
@@ -1866,6 +1954,7 @@ function completeLevelFiveCameraHack() {
 function completeLevelFive() {
   if (levelFiveCompleted) return;
   levelFiveCompleted = true;
+  stopLevelTimer();
   activeCompletedLevel = 5;
   movementKeys.clear();
   levelFivePlayer.classList.remove("is-moving");
@@ -1892,6 +1981,7 @@ function completeLevelFive() {
 
 function enterLevelFive() {
   resetLevelLives(5);
+  startLevelTimer(5);
   if (getSavedUnlockedLevel() < 5) {
     levelMessage.textContent = "COMPLETE LEVEL 4 TO UNLOCK LEVEL 5";
     levelScreen.hidden = false;
@@ -1926,6 +2016,7 @@ function enterLevelFive() {
 function completeLevelFour() {
   if (levelFourCompleted) return;
   levelFourCompleted = true;
+  stopLevelTimer();
   activeCompletedLevel = 4;
   movementKeys.clear();
   levelFourPlayer.classList.remove("is-moving");
@@ -1951,6 +2042,7 @@ function completeLevelFour() {
 
 function enterLevelFour() {
   resetLevelLives(4);
+  startLevelTimer(4);
   if (getSavedUnlockedLevel() < 4) {
     levelMessage.textContent = "COMPLETE LEVEL 3 TO UNLOCK LEVEL 4";
     return;
@@ -1988,6 +2080,7 @@ function enterLevelFour() {
 
 function enterLevelThree() {
   resetLevelLives(3);
+  startLevelTimer(3);
   if (getSavedUnlockedLevel() < 3) {
     levelMessage.textContent = "COMPLETE LEVEL 2 TO UNLOCK LEVEL 3";
     return;
@@ -2015,6 +2108,7 @@ function enterLevelThree() {
 
 function enterLevelTwo() {
   resetLevelLives(2);
+  startLevelTimer(2);
   if (getSavedUnlockedLevel() < 2) {
     levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
     return;
@@ -2184,6 +2278,7 @@ startButton.addEventListener("click", () => {
 
 function showHome() {
   clearCameraEscapeCountdown();
+  stopLevelTimer();
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = true;
@@ -2279,6 +2374,7 @@ levelFiveButton.addEventListener("click", () => {
 
 backMenuButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
+  stopLevelTimer();
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   trainingScreen.hidden = true;
   movementKeys.clear();
@@ -2287,6 +2383,7 @@ backMenuButton.addEventListener("click", () => {
 
 levelTwoBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
+  stopLevelTimer();
   levelTwoScreen.hidden = true;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
@@ -2301,6 +2398,7 @@ levelTwoBackButton.addEventListener("click", () => {
 
 levelThreeBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
+  stopLevelTimer();
   levelThreeScreen.hidden = true;
   movementKeys.clear();
   levelThreePlayer.classList.remove("is-moving");
@@ -2309,6 +2407,7 @@ levelThreeBackButton.addEventListener("click", () => {
 
 levelFourBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
+  stopLevelTimer();
   levelFourScreen.hidden = true;
   movementKeys.clear();
   cancelLevelFourCameraHack();
@@ -2318,6 +2417,7 @@ levelFourBackButton.addEventListener("click", () => {
 
 levelFiveBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
+  stopLevelTimer();
   levelFiveScreen.hidden = true;
   movementKeys.clear();
   cancelLevelFiveCameraHack();
