@@ -95,6 +95,9 @@ const completionTime = document.querySelector("#completion-time");
 const completionScore = document.querySelector("#completion-score");
 const victoryTitle = document.querySelector("#victory-title");
 const victoryMessage = document.querySelector(".victory-message");
+const gameOverDialog = document.querySelector("#game-over-dialog");
+const retryLevelButton = document.querySelector("#retry-level-button");
+const gameOverMessage = document.querySelector("#game-over-message");
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -168,6 +171,8 @@ let cameraEscapeLevel = null;
 let cameraEscapeDeadline = 0;
 let cameraEscapeInterval = null;
 const cameraEscapeSuppressUntil = {};
+let playerLives = 3;
+let activeLifeLevel = 1;
 const levelFiveCameraSequence = [4, 1, 6, 2, 5, 3];
 
 function getSavedUnlockedLevel() {
@@ -261,6 +266,60 @@ function formatCompletionTime(milliseconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function resetLevelLives(levelNumber) {
+  activeLifeLevel = levelNumber;
+  playerLives = 3;
+  updateLifeHud();
+}
+
+function updateLifeHud() {
+  const hud = document.querySelector(`#level-${activeLifeLevel}-lives`);
+  if (!hud) return;
+  const strong = hud.querySelector("strong");
+  if (strong) strong.textContent = String(playerLives);
+  hud.classList.toggle("life-lost", false);
+}
+
+function getActivePlayerElement() {
+  if (!levelFiveScreen.hidden) return levelFivePlayer;
+  if (!levelFourScreen.hidden) return levelFourPlayer;
+  if (!levelThreeScreen.hidden) return levelThreePlayer;
+  if (!levelTwoScreen.hidden) return levelTwoPlayer;
+  return player;
+}
+
+function loseLife(reason = "Camera detected") {
+  if (playerLives <= 0) return;
+  playerLives -= 1;
+
+  const hud = document.querySelector(`#level-${activeLifeLevel}-lives`);
+  if (hud) {
+    const strong = hud.querySelector("strong");
+    if (strong) strong.textContent = String(playerLives);
+    hud.classList.add("life-lost");
+    window.setTimeout(() => hud.classList.remove("life-lost"), 900);
+  }
+
+  const activePlayer = getActivePlayerElement();
+  if (activePlayer) {
+    activePlayer.classList.add("life-lost");
+    window.setTimeout(() => activePlayer.classList.remove("life-lost"), 900);
+  }
+
+  if (gameOverMessage) {
+    gameOverMessage.textContent = `${reason}. ${playerLives} ${playerLives === 1 ? "life" : "lives"} remaining.`;
+  }
+
+  if (playerLives <= 0) {
+    movementKeys.clear();
+    clearCameraEscapeCountdown();
+    if (gameOverMessage) {
+      gameOverMessage.textContent = `${reason}. No lives remaining. Retry this mission.`;
+    }
+    if (gameOverDialog && !gameOverDialog.open) gameOverDialog.showModal();
+  }
+}
+
 function clearCameraEscapeCountdown() {
   if (cameraEscapeInterval !== null) {
     window.clearInterval(cameraEscapeInterval);
@@ -309,6 +368,7 @@ function processCameraEscape(levelId, detected, statusElement, textElement, safe
         cameraEscapeSuppressUntil[levelId] = Date.now() + 900;
         textElement.textContent = "RESETTING — START POSITION";
         statusElement.classList.add("detected");
+        loseLife("Caught by a security camera");
         if (typeof resetPlayer === "function") resetPlayer();
         window.setTimeout(() => {
           statusElement.classList.remove("detected");
@@ -618,6 +678,7 @@ function resetPlayerAtEntrance() {
 }
 
 function enterTrainingRoom() {
+  resetLevelLives(1);
   levelScreen.hidden = true;
   trainingScreen.hidden = false;
   levelTwoScreen.hidden = true;
@@ -1294,6 +1355,7 @@ function resetLevelFourAfterLaser() {
   if (levelFourCollisionLocked) return;
   levelFourCollisionLocked = true;
   levelFourLaserHits += 1;
+  loseLife("Hit by a Level 4 laser");
   cancelLevelFourCameraHack();
   levelFourStatus.classList.add("detected");
   levelFourStatusText.textContent = "LASER DETECTED!";
@@ -1583,6 +1645,7 @@ function resetLevelFiveAfterLaser() {
   if (levelFiveCollisionLocked) return;
   levelFiveCollisionLocked = true;
   levelFiveLaserHits += 1;
+  loseLife("Hit by a Level 5 laser");
   cancelLevelFiveCameraHack("LASER DETECTED - RESET");
   movementKeys.clear();
   levelFivePlayer.classList.remove("is-moving");
@@ -1814,6 +1877,7 @@ function completeLevelFive() {
 }
 
 function enterLevelFive() {
+  resetLevelLives(5);
   if (getSavedUnlockedLevel() < 5) {
     levelMessage.textContent = "COMPLETE LEVEL 4 TO UNLOCK LEVEL 5";
     levelScreen.hidden = false;
@@ -1872,6 +1936,7 @@ function completeLevelFour() {
 }
 
 function enterLevelFour() {
+  resetLevelLives(4);
   if (getSavedUnlockedLevel() < 4) {
     levelMessage.textContent = "COMPLETE LEVEL 3 TO UNLOCK LEVEL 4";
     return;
@@ -1908,6 +1973,7 @@ function enterLevelFour() {
 }
 
 function enterLevelThree() {
+  resetLevelLives(3);
   if (getSavedUnlockedLevel() < 3) {
     levelMessage.textContent = "COMPLETE LEVEL 2 TO UNLOCK LEVEL 3";
     return;
@@ -1934,6 +2000,7 @@ function enterLevelThree() {
 }
 
 function enterLevelTwo() {
+  resetLevelLives(2);
   if (getSavedUnlockedLevel() < 2) {
     levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
     return;
@@ -2308,6 +2375,15 @@ howToPlayDialog.addEventListener("click", (event) => {
   if (event.target === howToPlayDialog) {
     howToPlayDialog.close();
   }
+});
+
+retryLevelButton.addEventListener("click", () => {
+  if (gameOverDialog && gameOverDialog.open) gameOverDialog.close();
+  if (activeLifeLevel === 2) enterLevelTwo();
+  else if (activeLifeLevel === 3) enterLevelThree();
+  else if (activeLifeLevel === 4) enterLevelFour();
+  else if (activeLifeLevel === 5) enterLevelFive();
+  else enterTrainingRoom();
 });
 
 applySavedProgress();

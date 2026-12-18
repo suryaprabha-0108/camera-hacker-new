@@ -2903,6 +2903,99 @@ h1 span {
   to { opacity: 1; filter: brightness(1.35); }
 }
 
+.player-lives {
+  position: absolute;
+  top: 50%;
+  right: clamp(90px, 9vw, 132px);
+  display: flex;
+  min-width: 58px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--green);
+  border: 1px solid rgba(164, 255, 104, 0.42);
+  background: rgba(8, 13, 18, 0.92);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  transform: translateY(-50%);
+}
+
+.player-lives strong {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.player-lives.life-lost {
+  color: #ff4653;
+  border-color: #ff4653;
+  animation: life-loss-flash 0.18s ease-in-out 5 alternate;
+}
+
+.player.life-lost,
+.level-two-player.life-lost,
+.level-three-player.life-lost,
+.level-four-player.life-lost,
+.level-five-player.life-lost {
+  filter: brightness(1.8) drop-shadow(0 0 16px #ff4653);
+  animation: player-life-loss 0.16s ease-in-out 6 alternate;
+}
+
+.game-over-dialog {
+  width: min(480px, calc(100% - 32px));
+  padding: 0;
+  color: var(--text);
+  border: 1px solid rgba(255, 70, 83, 0.72);
+  border-radius: 2px;
+  background: rgba(8, 13, 18, 0.98);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 42px rgba(255, 70, 83, 0.18);
+  text-align: center;
+}
+
+.game-over-dialog::backdrop {
+  background: rgba(2, 6, 9, 0.86);
+  backdrop-filter: blur(7px);
+}
+
+.game-over-content {
+  padding: clamp(28px, 6vw, 44px);
+}
+
+.game-over-content .eyebrow {
+  justify-content: center;
+  color: #ff4653;
+}
+
+.game-over-content h2 {
+  margin: 16px 0 10px;
+  font-size: clamp(38px, 8vw, 60px);
+  letter-spacing: -0.06em;
+}
+
+.game-over-content h2 span {
+  display: block;
+  color: #ff4653;
+  text-shadow: 0 0 22px rgba(255, 70, 83, 0.38);
+}
+
+.game-over-content p:not(.eyebrow) {
+  margin: 12px 0 24px;
+  color: #9aabb4;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+@keyframes life-loss-flash {
+  from { background: rgba(95, 9, 16, 0.98); }
+  to { background: rgba(8, 13, 18, 0.92); }
+}
+
+@keyframes player-life-loss {
+  from { opacity: 0.35; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 .level-five-screen {
   display: grid;
   height: 100vh;

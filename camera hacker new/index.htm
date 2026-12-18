@@ -141,6 +141,7 @@
         <span class="detection-dot"></span>
         <strong id="detection-text">SAFE</strong>
       </div>
+      <div class="player-lives" id="level-1-lives" aria-label="Remaining lives"><span>LIVES</span><strong>3</strong></div>
       <button class="back-menu-button" id="back-menu-button" type="button">
         <span aria-hidden="true">←</span> BACK TO MENU
       </button>
@@ -230,6 +231,7 @@
         <span class="detection-dot"></span>
         <strong id="level-two-status-text">SAFE</strong>
       </div>
+      <div class="player-lives" id="level-2-lives" aria-label="Remaining lives"><span>LIVES</span><strong>3</strong></div>
       <button class="back-menu-button" id="level-two-back-button" type="button">
         <span aria-hidden="true">←</span> BACK TO MENU
       </button>
@@ -322,6 +324,7 @@
         <span class="detection-dot"></span>
         <strong>SECURITY GRID // 05</strong>
       </div>
+      <div class="player-lives" id="level-3-lives" aria-label="Remaining lives"><span>LIVES</span><strong>3</strong></div>
       <button class="back-menu-button" id="level-three-back-button" type="button">
         <span aria-hidden="true">←</span> BACK TO MENU
       </button>
@@ -410,6 +413,7 @@
         <span class="detection-dot"></span>
         <strong id="level-four-status-text">SECURITY GRID // SAFE</strong>
       </div>
+      <div class="player-lives" id="level-4-lives" aria-label="Remaining lives"><span>LIVES</span><strong>3</strong></div>
       <button class="back-menu-button" id="level-four-back-button" type="button">
         <span aria-hidden="true">←</span> BACK TO MENU
       </button>
@@ -510,6 +514,7 @@
         <span class="detection-dot"></span>
         <strong id="level-five-status-text">CONTROL CORE // OFFLINE</strong>
       </div>
+      <div class="player-lives" id="level-5-lives" aria-label="Remaining lives"><span>LIVES</span><strong>3</strong></div>
       <button class="back-menu-button" id="level-five-back-button" type="button">
         <span aria-hidden="true">←</span> BACK TO MENU
       </button>
@@ -612,6 +617,18 @@
       </div>
     </section>
   </main>
+
+  <dialog class="game-over-dialog" id="game-over-dialog" aria-labelledby="game-over-title">
+    <div class="game-over-content">
+      <p class="eyebrow"><span class="eyebrow-line"></span> SYSTEM FAILURE</p>
+      <h2 id="game-over-title">GAME <span>OVER</span></h2>
+      <p id="game-over-message">No lives remaining. Re-enter the mission and try again.</p>
+      <button class="button button-primary" id="retry-level-button" type="button">
+        <span>RETRY LEVEL</span>
+        <span class="button-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </dialog>
 
   <dialog class="victory-dialog" id="level-complete-dialog" aria-labelledby="victory-title">
     <div class="victory-content">
