@@ -174,6 +174,20 @@ const cameraEscapeSuppressUntil = {};
 let playerLives = 3;
 let activeLifeLevel = 1;
 const levelFiveCameraSequence = [4, 1, 6, 2, 5, 3];
+const levelMovementSpeeds = {
+  1: 170,
+  2: 172,
+  3: 168,
+  4: 162,
+  5: 156
+};
+const levelCameraEscapeTimes = {
+  level1: 5000,
+  level2: 4200,
+  level3: 3600,
+  level4: 3000,
+  level5: 2200
+};
 
 function getSavedUnlockedLevel() {
   try {
@@ -356,7 +370,7 @@ function processCameraEscape(levelId, detected, statusElement, textElement, safe
       window.clearInterval(cameraEscapeInterval);
     }
     cameraEscapeLevel = levelId;
-    cameraEscapeDeadline = Date.now() + 3000;
+    cameraEscapeDeadline = Date.now() + (levelCameraEscapeTimes[levelId] || 3000);
     cameraEscapeInterval = window.setInterval(() => {
       if (cameraEscapeLevel !== levelId) return;
       const remaining = Math.max(0, (cameraEscapeDeadline - Date.now()) / 1000);
@@ -565,7 +579,7 @@ function updateCameraHack(timestamp) {
 
   hackProgress = Math.min(
     100,
-    ((timestamp - updateCameraHack.startTime) / 2200) * 100
+    ((timestamp - updateCameraHack.startTime) / 1800) * 100
   );
   hackProgressFill.style.width = `${hackProgress}%`;
   hackText.textContent = `HACKING ${Math.round(hackProgress)}%`;
@@ -909,7 +923,7 @@ function updateLevelTwoCameraHack(timestamp) {
   if (levelTwoHackStartTime === undefined) {
     levelTwoHackStartTime = timestamp;
   }
-  levelTwoHackProgress = Math.min(100, ((timestamp - levelTwoHackStartTime) / 2200) * 100);
+  levelTwoHackProgress = Math.min(100, ((timestamp - levelTwoHackStartTime) / 2400) * 100);
   levelTwoHackProgressFill.style.width = `${levelTwoHackProgress}%`;
   levelTwoHackText.textContent = `HACKING ${Math.round(levelTwoHackProgress)}%`;
 
@@ -1195,7 +1209,7 @@ function updateLevelThreeCameraHack(timestamp) {
   }
 
   if (levelThreeHackStartTime === undefined) levelThreeHackStartTime = timestamp;
-  levelThreeHackProgress = Math.min(100, ((timestamp - levelThreeHackStartTime) / 2300) * 100);
+  levelThreeHackProgress = Math.min(100, ((timestamp - levelThreeHackStartTime) / 2500) * 100);
   levelThreeHackProgressFill.style.width = `${levelThreeHackProgress}%`;
   levelThreeHackText.textContent = `HACKING ${Math.round(levelThreeHackProgress)}%`;
 
@@ -1515,7 +1529,7 @@ function updateLevelFourCameraHack(timestamp) {
     return;
   }
   if (levelFourHackStartTime === undefined) levelFourHackStartTime = timestamp;
-  levelFourHackProgress = Math.min(100, ((timestamp - levelFourHackStartTime) / 2300) * 100);
+  levelFourHackProgress = Math.min(100, ((timestamp - levelFourHackStartTime) / 2600) * 100);
   levelFourHackProgressFill.style.width = `${levelFourHackProgress}%`;
   levelFourHackText.textContent = `HACKING ${Math.round(levelFourHackProgress)}%`;
   if (levelFourHackProgress >= 100) completeLevelFourCameraHack();
@@ -1559,7 +1573,7 @@ function resetLevelFivePlayer() {
     levelFivePlayerX = Math.round(levelFiveRoom.clientWidth * horizontalRatio - levelFivePlayer.offsetWidth / 2);
     levelFivePlayerY = Math.round(levelFiveRoom.clientHeight * verticalRatio - levelFivePlayer.offsetHeight / 2);
     clampLevelFivePlayer();
-    if (!hasLevelFiveObstacleCollision()) return;
+    if (!hasLevelFiveObstacleCollision() && !hasLevelFiveLaserCollision()) return;
   }
   levelFivePlayerX = 10;
   levelFivePlayerY = Math.max(10, levelFiveRoom.clientHeight - levelFivePlayer.offsetHeight - 10);
@@ -2058,7 +2072,15 @@ function updatePlayerMovement(timestamp) {
 
   if (horizontal !== 0 || vertical !== 0) {
     const diagonalLength = Math.hypot(horizontal, vertical);
-    const speed = 180;
+    const speed = !trainingScreen.hidden
+      ? levelMovementSpeeds[1]
+      : !levelTwoScreen.hidden
+        ? levelMovementSpeeds[2]
+        : !levelThreeScreen.hidden
+          ? levelMovementSpeeds[3]
+          : !levelFourScreen.hidden
+            ? levelMovementSpeeds[4]
+            : levelMovementSpeeds[5];
     if (!levelFiveScreen.hidden) {
       const previousX = levelFivePlayerX;
       const previousY = levelFivePlayerY;

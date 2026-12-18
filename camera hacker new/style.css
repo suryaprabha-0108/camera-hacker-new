@@ -1031,7 +1031,7 @@ button {
 .obstacle-one {
   top: 31%;
   left: 22%;
-  animation: blocker-one 5.2s ease-in-out infinite alternate;
+  animation: blocker-one 3.8s ease-in-out infinite alternate;
 }
 
 .obstacle-two {
@@ -1039,14 +1039,14 @@ button {
   left: 46%;
   width: 72px;
   height: 72px;
-  animation: blocker-two 4.4s ease-in-out infinite alternate;
+  animation: blocker-two 3.2s ease-in-out infinite alternate;
 }
 
 .obstacle-three {
   top: 27%;
   right: 20%;
   height: 124px;
-  animation: blocker-three 6s ease-in-out infinite alternate;
+  animation: blocker-three 4.2s ease-in-out infinite alternate;
 }
 
 .barrier {
@@ -1171,7 +1171,7 @@ button {
   border-left: 1px solid rgba(255, 77, 157, 0.25);
   opacity: 0.78;
   transform-origin: 20px 0;
-  animation: camera-scan 4s ease-in-out infinite alternate;
+  animation: camera-scan 3.2s ease-in-out infinite alternate;
 }
 
 .level-camera-cone-one {
@@ -1456,7 +1456,7 @@ button {
   border-left: 1px solid rgba(255, 88, 98, 0.24);
   transform-origin: 22px 0;
   opacity: 0.78;
-  animation: camera-scan 4s ease-in-out infinite alternate;
+  animation: camera-scan 5.5s ease-in-out infinite alternate;
 }
 
 .cone-one {
@@ -2247,7 +2247,7 @@ h1 span {
     repeating-linear-gradient(90deg, rgba(255, 76, 99, 0.11) 0 1px, transparent 1px 18px);
   opacity: 0.78;
   transform-origin: 20px 0;
-  animation: camera-scan 4s ease-in-out infinite alternate;
+  animation: camera-scan 3.6s ease-in-out infinite alternate;
 }
 
 .multi-cone-one { transform: rotate(44deg); }
@@ -2573,7 +2573,7 @@ h1 span {
   border-radius: 50%;
   background: #ff4653;
   box-shadow: 0 0 14px #ff4653, 0 0 28px rgba(255, 70, 83, 0.75);
-  animation: laser-pulse 0.8s ease-in-out infinite alternate;
+  animation: laser-pulse 0.62s ease-in-out infinite alternate;
 }
 
 .laser-emitter-one { left: 7%; top: 24%; }
@@ -2645,7 +2645,7 @@ h1 span {
     repeating-linear-gradient(90deg, rgba(255, 76, 99, 0.14) 0 1px, transparent 1px 18px);
   opacity: 0.9;
   transform-origin: 20px 0;
-  animation: camera-scan 4s ease-in-out infinite alternate;
+  animation: camera-scan 3.2s ease-in-out infinite alternate;
 }
 
 .level-four-cone-one { transform: rotate(48deg); }
@@ -3161,7 +3161,7 @@ h1 span {
   border-radius: 50%;
   background: #ff4653;
   box-shadow: 0 0 14px #ff4653, 0 0 28px rgba(255, 70, 83, 0.75);
-  animation: laser-pulse 0.72s ease-in-out infinite alternate;
+  animation: laser-pulse 0.48s ease-in-out infinite alternate;
 }
 
 .level-five-laser-one { left: 6%; top: 36%; }
@@ -3177,7 +3177,7 @@ h1 span {
   background: #ff4653;
   box-shadow: 0 0 8px #ff4653, 0 0 18px rgba(255, 70, 83, 0.95), 0 0 34px rgba(255, 70, 83, 0.48);
   transform-origin: 0 50%;
-  animation: laser-pulse 0.72s ease-in-out infinite alternate;
+  animation: laser-pulse 0.48s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -3355,7 +3355,7 @@ h1 span {
   background: linear-gradient(135deg, rgba(164, 255, 104, 0.28), rgba(57, 199, 255, 0.035) 68%);
   opacity: 0.82;
   transform-origin: 20px 0;
-  animation: camera-scan 4s ease-in-out infinite alternate;
+  animation: camera-scan 2.6s ease-in-out infinite alternate;
 }
 
 .level-five-cone-one { transform: rotate(58deg); }
