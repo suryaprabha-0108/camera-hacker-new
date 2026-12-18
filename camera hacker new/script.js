@@ -173,6 +173,9 @@ let cameraEscapeInterval = null;
 const cameraEscapeSuppressUntil = {};
 let playerLives = 3;
 let activeLifeLevel = 1;
+let gamePaused = false;
+let pauseStartedAt = 0;
+let pausedCameraEscapeRemaining = 0;
 const levelFiveCameraSequence = [4, 1, 6, 2, 5, 3];
 const levelTimeLimits = {
   1: 120,
@@ -482,6 +485,92 @@ function stopLevelTimer() {
   activeTimerLevel = null;
 }
 
+function restartLevelTimerInterval(levelNumber) {
+  if (timerInterval !== null) window.clearInterval(timerInterval);
+  timerInterval = window.setInterval(() => {
+    if (gamePaused || activeTimerLevel !== levelNumber) return;
+    timerRemainingSeconds = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    updateLevelTimerHud();
+
+    if (timerRemainingSeconds <= 30 && !timerWarning30Shown) {
+      timerWarning30Shown = true;
+      if (gameOverMessage) gameOverMessage.textContent = "30 seconds remaining.";
+    }
+    if (timerRemainingSeconds <= 10 && !timerWarning10Shown) {
+      timerWarning10Shown = true;
+      if (gameOverMessage) gameOverMessage.textContent = "10 seconds remaining.";
+    }
+    if (timerRemainingSeconds <= 0) showTimerGameOver();
+  }, 250);
+}
+
+function pauseGameplay() {
+  if (gamePaused) return;
+  const gameplayActive = !trainingScreen.hidden
+    || !levelTwoScreen.hidden
+    || !levelThreeScreen.hidden
+    || !levelFourScreen.hidden
+    || !levelFiveScreen.hidden;
+  if (!gameplayActive) return;
+
+  gamePaused = true;
+  pauseStartedAt = Date.now();
+  pausedCameraEscapeRemaining = cameraEscapeDeadline > 0
+    ? Math.max(0, cameraEscapeDeadline - pauseStartedAt)
+    : 0;
+  movementKeys.clear();
+  document.body.classList.add("game-paused");
+  if (timerInterval !== null) {
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  if (cameraEscapeInterval !== null) {
+    window.clearInterval(cameraEscapeInterval);
+    cameraEscapeInterval = null;
+  }
+
+  const pauseDialog = document.querySelector("#pause-dialog");
+  if (pauseDialog && !pauseDialog.open) pauseDialog.showModal();
+}
+
+function adjustPausedTimestamp(value, pausedDuration) {
+  return typeof value === "number" ? value + pausedDuration : value;
+}
+
+function resumeGameplay() {
+  if (!gamePaused) return;
+  const pausedDuration = Date.now() - pauseStartedAt;
+  gamePaused = false;
+  document.body.classList.remove("game-paused");
+  pauseStartedAt = 0;
+
+  if (activeTimerLevel !== null) {
+    timerDeadline += pausedDuration;
+    restartLevelTimerInterval(activeTimerLevel);
+  }
+
+  levelTwoHackStartTime = adjustPausedTimestamp(levelTwoHackStartTime, pausedDuration);
+  levelThreeHackStartTime = adjustPausedTimestamp(levelThreeHackStartTime, pausedDuration);
+  levelFourHackStartTime = adjustPausedTimestamp(levelFourHackStartTime, pausedDuration);
+  levelFiveHackStartTime = adjustPausedTimestamp(levelFiveHackStartTime, pausedDuration);
+  updateCameraHack.startTime = adjustPausedTimestamp(updateCameraHack.startTime, pausedDuration);
+
+  const pauseDialog = document.querySelector("#pause-dialog");
+  if (pauseDialog && pauseDialog.open) pauseDialog.close();
+
+  clearCameraEscapeCountdown();
+  if (!trainingScreen.hidden) updateCameraDetection();
+  else if (!levelTwoScreen.hidden) updateLevelTwoCameraDetection();
+  else if (!levelThreeScreen.hidden) updateLevelThreeCameraDetection();
+  else if (!levelFourScreen.hidden) updateLevelFourDetection();
+  else if (!levelFiveScreen.hidden) updateLevelFiveDetection();
+
+  if (cameraEscapeLevel !== null && pausedCameraEscapeRemaining > 0) {
+    cameraEscapeDeadline = Date.now() + pausedCameraEscapeRemaining;
+  }
+  pausedCameraEscapeRemaining = 0;
+}
+
 function formatCountdownTime(totalSeconds) {
   const safeSeconds = Math.max(0, totalSeconds);
   const minutes = Math.floor(safeSeconds / 60);
@@ -576,21 +665,7 @@ function startLevelTimer(levelNumber) {
   timerWarning30Shown = false;
   timerWarning10Shown = false;
   updateLevelTimerHud();
-  timerInterval = window.setInterval(() => {
-    if (activeTimerLevel !== levelNumber) return;
-    timerRemainingSeconds = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
-    updateLevelTimerHud();
-
-    if (timerRemainingSeconds <= 30 && !timerWarning30Shown) {
-      timerWarning30Shown = true;
-      if (gameOverMessage) gameOverMessage.textContent = "30 seconds remaining.";
-    }
-    if (timerRemainingSeconds <= 10 && !timerWarning10Shown) {
-      timerWarning10Shown = true;
-      if (gameOverMessage) gameOverMessage.textContent = "10 seconds remaining.";
-    }
-    if (timerRemainingSeconds <= 0) showTimerGameOver();
-  }, 250);
+  restartLevelTimerInterval(levelNumber);
 }
 
 function resetLevelLives(levelNumber) {
@@ -893,6 +968,10 @@ function startCameraHack() {
 }
 
 function updateCameraHack(timestamp) {
+  if (gamePaused) {
+    hackFrame = window.requestAnimationFrame(updateCameraHack);
+    return;
+  }
   if (!hackingCamera || trainingScreen.hidden) {
     cancelCameraHack();
     return;
@@ -1245,6 +1324,10 @@ function startLevelTwoCameraHack() {
 }
 
 function updateLevelTwoCameraHack(timestamp) {
+  if (gamePaused) {
+    levelTwoHackFrame = window.requestAnimationFrame(updateLevelTwoCameraHack);
+    return;
+  }
   if (!levelTwoHackingCamera || levelTwoScreen.hidden) {
     cancelLevelTwoCameraHack();
     return;
@@ -1536,6 +1619,10 @@ function failLevelThreeCameraHack(message = "HACK FAILED - TOO FAR") {
 }
 
 function updateLevelThreeCameraHack(timestamp) {
+  if (gamePaused) {
+    levelThreeHackFrame = window.requestAnimationFrame(updateLevelThreeCameraHack);
+    return;
+  }
   if (!levelThreeHackingCamera || levelThreeScreen.hidden) {
     failLevelThreeCameraHack("HACK CANCELLED");
     return;
@@ -1856,6 +1943,10 @@ function cancelLevelFourCameraHack(message = "") {
 }
 
 function updateLevelFourCameraHack(timestamp) {
+  if (gamePaused) {
+    levelFourHackFrame = window.requestAnimationFrame(updateLevelFourCameraHack);
+    return;
+  }
   if (!levelFourHackingCamera || levelFourScreen.hidden) {
     cancelLevelFourCameraHack();
     return;
@@ -2160,6 +2251,10 @@ function startLevelFiveCameraHack() {
 }
 
 function updateLevelFiveCameraHack(timestamp) {
+  if (gamePaused) {
+    levelFiveHackFrame = window.requestAnimationFrame(updateLevelFiveCameraHack);
+    return;
+  }
   if (!levelFiveHackingCamera || levelFiveScreen.hidden) {
     cancelLevelFiveCameraHack();
     return;
@@ -2395,6 +2490,12 @@ function enterLevelTwo() {
 }
 
 function updatePlayerMovement(timestamp) {
+  if (gamePaused) {
+    previousFrameTime = null;
+    movementFrame = window.requestAnimationFrame(updatePlayerMovement);
+    return;
+  }
+  updatePauseButtonVisibility();
   if (
     (trainingScreen.hidden && levelTwoScreen.hidden && levelThreeScreen.hidden && levelFourScreen.hidden && levelFiveScreen.hidden)
     || (!trainingScreen.hidden && levelCompleted)
@@ -2534,6 +2635,9 @@ startButton.addEventListener("click", () => {
 });
 
 function showHome() {
+  gamePaused = false;
+  document.body.classList.remove("game-paused");
+  if (pauseDialog && pauseDialog.open) pauseDialog.close();
   clearCameraEscapeCountdown();
   stopLevelTimer();
   levelScreen.hidden = true;
@@ -2691,6 +2795,20 @@ levelFiveBackButton.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (event.code === "Escape" && !event.repeat) {
+    event.preventDefault();
+    if (gamePaused) resumeGameplay();
+    else if (
+      !trainingScreen.hidden
+      || !levelTwoScreen.hidden
+      || !levelThreeScreen.hidden
+      || !levelFourScreen.hidden
+      || !levelFiveScreen.hidden
+    ) pauseGameplay();
+    return;
+  }
+
+  if (gamePaused) return;
   if (
     (!trainingScreen.hidden || !levelTwoScreen.hidden || !levelThreeScreen.hidden || !levelFourScreen.hidden || !levelFiveScreen.hidden)
     && movementKeyCodes.has(event.code)
@@ -2764,6 +2882,60 @@ retryLevelButton.addEventListener("click", () => {
   else if (activeLifeLevel === 5) enterLevelFive();
   else enterTrainingRoom();
 });
+
+const pauseButton = document.querySelector("#pause-button");
+const pauseDialog = document.querySelector("#pause-dialog");
+const resumeButton = document.querySelector("#resume-button");
+const restartButton = document.querySelector("#restart-button");
+const pauseMainMenuButton = document.querySelector("#pause-main-menu-button");
+
+function updatePauseButtonVisibility() {
+  if (!pauseButton) return;
+  const modalOpen = (levelCompleteDialog && levelCompleteDialog.open)
+    || (gameOverDialog && gameOverDialog.open)
+    || (pauseDialog && pauseDialog.open);
+  pauseButton.hidden = !(
+    (
+      !trainingScreen.hidden
+      || !levelTwoScreen.hidden
+      || !levelThreeScreen.hidden
+      || !levelFourScreen.hidden
+      || !levelFiveScreen.hidden
+    ) && !modalOpen
+  );
+}
+
+function goToLevelMenuFromPause() {
+  gamePaused = false;
+  document.body.classList.remove("game-paused");
+  stopLevelTimer();
+  clearCameraEscapeCountdown();
+  movementKeys.clear();
+  if (pauseDialog && pauseDialog.open) pauseDialog.close();
+  trainingScreen.hidden = true;
+  levelTwoScreen.hidden = true;
+  levelThreeScreen.hidden = true;
+  levelFourScreen.hidden = true;
+  levelFiveScreen.hidden = true;
+  levelScreen.hidden = false;
+  updatePauseButtonVisibility();
+}
+
+if (pauseButton) pauseButton.addEventListener("click", pauseGameplay);
+if (resumeButton) resumeButton.addEventListener("click", resumeGameplay);
+if (restartButton) {
+  restartButton.addEventListener("click", () => {
+    if (pauseDialog && pauseDialog.open) pauseDialog.close();
+    gamePaused = false;
+    document.body.classList.remove("game-paused");
+    if (activeLifeLevel === 2) enterLevelTwo();
+    else if (activeLifeLevel === 3) enterLevelThree();
+    else if (activeLifeLevel === 4) enterLevelFour();
+    else if (activeLifeLevel === 5) enterLevelFive();
+    else enterTrainingRoom();
+  });
+}
+if (pauseMainMenuButton) pauseMainMenuButton.addEventListener("click", goToLevelMenuFromPause);
 
 const musicToggle = document.querySelector("#music-toggle");
 const soundToggle = document.querySelector("#sound-toggle");

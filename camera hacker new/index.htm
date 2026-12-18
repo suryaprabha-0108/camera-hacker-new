@@ -20,6 +20,9 @@
       <strong id="sound-toggle-text">ON</strong>
     </button>
   </div>
+  <button class="pause-button" id="pause-button" type="button" hidden aria-label="Pause gameplay">
+    <span aria-hidden="true">Ⅱ</span> PAUSE
+  </button>
 
   <main class="home-screen" id="home-screen">
     <header class="topbar">
@@ -638,6 +641,20 @@
       </div>
     </section>
   </main>
+
+  <dialog class="pause-dialog" id="pause-dialog" aria-labelledby="pause-title">
+    <div class="pause-dialog-content">
+      <p class="eyebrow"><span class="eyebrow-line"></span> GAMEPLAY HALTED</p>
+      <h2 id="pause-title">PAUSED</h2>
+      <div class="pause-actions">
+        <button class="button button-primary" id="resume-button" type="button">
+          <span>RESUME</span><span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="button button-secondary" id="restart-button" type="button">RESTART</button>
+        <button class="button button-secondary" id="pause-main-menu-button" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog class="game-over-dialog" id="game-over-dialog" aria-labelledby="game-over-title">
     <div class="game-over-content">
