@@ -64,6 +64,13 @@ const levelFourEmitters = Array.from(document.querySelectorAll(".laser-emitter")
 const levelFourLasers = Array.from(document.querySelectorAll(".laser-beam"));
 const levelFourStatus = document.querySelector("#level-four-status");
 const levelFourStatusText = document.querySelector("#level-four-status-text");
+const levelFourCameras = Array.from(document.querySelectorAll(".level-four-camera"));
+const levelFourCameraCones = Array.from(document.querySelectorAll(".level-four-camera-cone"));
+const levelFourHackInterface = document.querySelector("#level-four-hack-interface");
+const levelFourHackText = document.querySelector("#level-four-hack-text");
+const levelFourHackProgressFill = document.querySelector("#level-four-hack-progress-fill");
+const levelFourCameraCount = document.querySelector("#level-four-camera-count");
+const levelFourCameraStatuses = Array.from(document.querySelectorAll("[data-level-four-camera-status]"));
 const levelCompleteDialog = document.querySelector("#level-complete-dialog");
 const replayLevelButton = document.querySelector("#replay-level-button");
 const nextLevelButton = document.querySelector("#next-level-button");
@@ -118,6 +125,13 @@ let levelFourPlayerY = 0;
 let levelFourCollisionLocked = false;
 let levelFourWarningTimer = null;
 const levelFourWarning = document.querySelector("#laser-warning");
+let levelFourNearbyCamera = null;
+let levelFourHackingCamera = null;
+let levelFourHackProgress = 0;
+let levelFourHackFrame = null;
+let levelFourHackStartTime = undefined;
+let levelFourStartTime = 0;
+let levelFourCompleted = false;
 
 function getSavedUnlockedLevel() {
   try {
@@ -1126,6 +1140,7 @@ function hasLevelFourLaserCollision() {
 function resetLevelFourAfterLaser() {
   if (levelFourCollisionLocked) return;
   levelFourCollisionLocked = true;
+  cancelLevelFourCameraHack();
   levelFourStatus.classList.add("detected");
   levelFourStatusText.textContent = "LASER DETECTED!";
   levelFourRoom.classList.add("laser-warning-active");
@@ -1145,6 +1160,185 @@ function resetLevelFourAfterLaser() {
   }, 900);
 }
 
+function resetLevelFourCameras() {
+  levelFourCameras.forEach((camera) => camera.classList.remove("hacked"));
+  levelFourCameraStatuses.forEach((status) => status.classList.remove("hacked"));
+  levelFourNearbyCamera = null;
+  levelFourHackingCamera = null;
+  levelFourHackProgress = 0;
+  levelFourHackStartTime = undefined;
+  levelFourCompleted = false;
+  levelFourStartTime = Date.now();
+  if (levelFourHackFrame !== null) {
+    window.cancelAnimationFrame(levelFourHackFrame);
+    levelFourHackFrame = null;
+  }
+  if (levelFourCameraCount) levelFourCameraCount.textContent = "0 / 3";
+  if (levelFourHackInterface) levelFourHackInterface.hidden = true;
+}
+
+function getNearestLevelFourCamera() {
+  if (!levelFourPlayer || levelFourScreen.hidden) return null;
+  const playerRect = levelFourPlayer.getBoundingClientRect();
+  const centerX = playerRect.left + playerRect.width / 2;
+  const centerY = playerRect.top + playerRect.height * 0.68;
+  let nearest = null;
+  let nearestDistance = 210;
+
+  levelFourCameras.forEach((camera) => {
+    if (camera.classList.contains("hacked")) return;
+    const rect = camera.getBoundingClientRect();
+    const distance = Math.hypot(centerX - (rect.left + rect.width / 2), centerY - (rect.top + rect.height));
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = camera;
+    }
+  });
+  return nearest;
+}
+
+function isLevelFourCameraDetected() {
+  if (!levelFourPlayer) return false;
+  const playerRect = levelFourPlayer.getBoundingClientRect();
+  const centerX = playerRect.left + playerRect.width / 2;
+  const centerY = playerRect.top + playerRect.height * 0.68;
+
+  return levelFourCameraCones.some((cone) => {
+    if (cone.parentElement.classList.contains("hacked")) return false;
+    const rect = cone.getBoundingClientRect();
+    return centerX >= rect.left && centerX <= rect.right
+      && centerY >= rect.top && centerY <= rect.bottom;
+  });
+}
+
+function updateLevelFourDetection() {
+  if (!levelFourStatus || !levelFourStatusText || levelFourScreen.hidden) return;
+  if (levelFourCollisionLocked) return;
+  const hackedCount = levelFourCameras.filter((camera) => camera.classList.contains("hacked")).length;
+  const detected = isLevelFourCameraDetected();
+  levelFourStatus.classList.toggle("detected", detected);
+  levelFourStatusText.textContent = detected
+    ? `CAMERA DETECTED // ${hackedCount} HACKED`
+    : `SECURITY GRID // SAFE`;
+}
+
+function updateLevelFourHackInterface() {
+  if (!levelFourHackInterface || levelFourScreen.hidden) return;
+  levelFourNearbyCamera = levelFourHackingCamera
+    ? levelFourHackingCamera
+    : getNearestLevelFourCamera();
+
+  if (levelFourNearbyCamera) {
+    levelFourHackInterface.hidden = false;
+    if (!levelFourHackingCamera) {
+      levelFourHackInterface.className = "level-four-hack-interface";
+      levelFourHackText.textContent = "PRESS E TO HACK";
+      levelFourHackProgressFill.style.width = "0%";
+    }
+  } else if (!levelFourHackingCamera) {
+    levelFourHackInterface.hidden = true;
+  }
+
+  if (!levelFourHackInterface.hidden) {
+    const playerRect = levelFourPlayer.getBoundingClientRect();
+    const roomRect = levelFourRoom.getBoundingClientRect();
+    levelFourHackInterface.style.left = `${playerRect.left - roomRect.left + playerRect.width / 2}px`;
+    levelFourHackInterface.style.top = `${playerRect.top - roomRect.top - 50}px`;
+  }
+}
+
+function startLevelFourCameraHack() {
+  if (levelFourHackingCamera || !levelFourNearbyCamera) return;
+  if (hasLevelFourLaserCollision()) {
+    resetLevelFourAfterLaser();
+    return;
+  }
+  levelFourHackingCamera = levelFourNearbyCamera;
+  levelFourHackProgress = 0;
+  levelFourHackStartTime = undefined;
+  levelFourHackInterface.hidden = false;
+  levelFourHackInterface.className = "level-four-hack-interface hacking";
+  levelFourHackText.textContent = "HACKING 0%";
+  levelFourHackProgressFill.style.width = "0%";
+  levelFourHackFrame = window.requestAnimationFrame(updateLevelFourCameraHack);
+}
+
+function cancelLevelFourCameraHack(message = "") {
+  if (levelFourHackFrame !== null) window.cancelAnimationFrame(levelFourHackFrame);
+  levelFourHackingCamera = null;
+  levelFourHackProgress = 0;
+  levelFourHackStartTime = undefined;
+  levelFourHackFrame = null;
+  if (message && levelFourHackInterface) {
+    levelFourHackInterface.hidden = false;
+    levelFourHackInterface.className = "level-four-hack-interface error";
+    levelFourHackText.textContent = message;
+    levelFourHackProgressFill.style.width = "0%";
+  }
+  updateLevelFourHackInterface();
+}
+
+function updateLevelFourCameraHack(timestamp) {
+  if (!levelFourHackingCamera || levelFourScreen.hidden) {
+    cancelLevelFourCameraHack();
+    return;
+  }
+  if (hasLevelFourLaserCollision()) {
+    resetLevelFourAfterLaser();
+    return;
+  }
+  if (getNearestLevelFourCamera() !== levelFourHackingCamera) {
+    cancelLevelFourCameraHack("HACK FAILED - TOO FAR");
+    return;
+  }
+  if (levelFourHackStartTime === undefined) levelFourHackStartTime = timestamp;
+  levelFourHackProgress = Math.min(100, ((timestamp - levelFourHackStartTime) / 2300) * 100);
+  levelFourHackProgressFill.style.width = `${levelFourHackProgress}%`;
+  levelFourHackText.textContent = `HACKING ${Math.round(levelFourHackProgress)}%`;
+  if (levelFourHackProgress >= 100) completeLevelFourCameraHack();
+  else levelFourHackFrame = window.requestAnimationFrame(updateLevelFourCameraHack);
+}
+
+function completeLevelFourCameraHack() {
+  if (!levelFourHackingCamera) return;
+  const hackedCamera = levelFourHackingCamera;
+  const cameraNumber = Number(hackedCamera.dataset.levelFourCamera);
+  hackedCamera.classList.add("hacked");
+  levelFourHackingCamera = null;
+  levelFourHackFrame = null;
+  levelFourHackStartTime = undefined;
+  const status = levelFourCameraStatuses.find((item) =>
+    Number(item.dataset.levelFourCameraStatus) === cameraNumber);
+  if (status) status.classList.add("hacked");
+  const hackedCount = levelFourCameras.filter((camera) => camera.classList.contains("hacked")).length;
+  levelFourCameraCount.textContent = `${hackedCount} / 3`;
+  levelFourHackInterface.className = "level-four-hack-interface hacked";
+  levelFourHackText.textContent = hackedCount === 3 ? "ALL CAMERAS HACKED" : "CAMERA HACKED";
+  levelFourHackProgressFill.style.width = "100%";
+  updateLevelFourDetection();
+  if (hackedCount === 3) completeLevelFour();
+  window.setTimeout(() => {
+    levelFourHackInterface.className = "level-four-hack-interface";
+    updateLevelFourHackInterface();
+  }, 1200);
+}
+
+function completeLevelFour() {
+  if (levelFourCompleted) return;
+  levelFourCompleted = true;
+  activeCompletedLevel = 4;
+  movementKeys.clear();
+  levelFourPlayer.classList.remove("is-moving");
+  const elapsedMilliseconds = Date.now() - levelFourStartTime;
+  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
+  const score = Math.max(100, 10000 - elapsedSeconds * 100);
+  victoryTitle.innerHTML = "LEVEL 4 <span>COMPLETED!</span>";
+  victoryMessage.textContent = "The laser grid and all security cameras have been secured.";
+  completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
+  completionScore.textContent = String(score).padStart(4, "0");
+  if (levelCompleteDialog && !levelCompleteDialog.open) levelCompleteDialog.showModal();
+}
+
 function enterLevelFour() {
   if (getSavedUnlockedLevel() < 4) {
     levelMessage.textContent = "COMPLETE LEVEL 3 TO UNLOCK LEVEL 4";
@@ -1158,6 +1352,7 @@ function enterLevelFour() {
   levelFourScreen.hidden = false;
   movementKeys.clear();
   levelFourCollisionLocked = false;
+  resetLevelFourCameras();
   if (levelFourWarningTimer !== null) {
     window.clearTimeout(levelFourWarningTimer);
     levelFourWarningTimer = null;
@@ -1169,6 +1364,8 @@ function enterLevelFour() {
   resetLevelFourPlayer();
   levelFourStatus.classList.remove("detected");
   levelFourStatusText.textContent = "SECURITY GRID // SAFE";
+  updateLevelFourDetection();
+  updateLevelFourHackInterface();
   previousFrameTime = null;
 
   if (movementFrame === null) {
@@ -1235,6 +1432,7 @@ function updatePlayerMovement(timestamp) {
     || (!trainingScreen.hidden && levelCompleted)
     || (!levelTwoScreen.hidden && levelTwoCompleted)
     || (!levelThreeScreen.hidden && levelThreeCompleted)
+    || (!levelFourScreen.hidden && levelFourCompleted)
   ) {
     movementFrame = null;
     previousFrameTime = null;
@@ -1327,6 +1525,8 @@ function updatePlayerMovement(timestamp) {
     updateLevelThreeHackInterface();
   } else if (!levelFourScreen.hidden) {
     if (hasLevelFourLaserCollision()) resetLevelFourAfterLaser();
+    updateLevelFourDetection();
+    updateLevelFourHackInterface();
   }
   movementFrame = window.requestAnimationFrame(updatePlayerMovement);
 }
@@ -1344,6 +1544,7 @@ function showHome() {
   levelThreeScreen.hidden = true;
   levelFourScreen.hidden = true;
   movementKeys.clear();
+  cancelLevelFourCameraHack();
   levelTwoCollisionLocked = false;
   if (levelTwoCollisionTimer !== null) {
     window.clearTimeout(levelTwoCollisionTimer);
@@ -1387,6 +1588,8 @@ nextLevelButton.addEventListener("click", () => {
     enterLevelThree();
   } else if (activeCompletedLevel === 3) {
     unlockLevelFour();
+    enterLevelFour();
+  } else if (activeCompletedLevel === 4) {
     enterLevelFour();
   } else {
     unlockLevelTwo();
@@ -1445,6 +1648,7 @@ levelThreeBackButton.addEventListener("click", () => {
 levelFourBackButton.addEventListener("click", () => {
   levelFourScreen.hidden = true;
   movementKeys.clear();
+  cancelLevelFourCameraHack();
   levelFourPlayer.classList.remove("is-moving");
   levelScreen.hidden = false;
 });
@@ -1469,6 +1673,10 @@ window.addEventListener("keydown", (event) => {
   if (!levelThreeScreen.hidden && event.code === "KeyE" && !event.repeat) {
     event.preventDefault();
     startLevelThreeCameraHack();
+  }
+  if (!levelFourScreen.hidden && event.code === "KeyE" && !event.repeat) {
+    event.preventDefault();
+    startLevelFourCameraHack();
   }
 });
 

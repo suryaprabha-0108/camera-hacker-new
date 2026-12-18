@@ -445,6 +445,22 @@
         <span class="laser-beam laser-beam-four"></span>
       </div>
 
+      <div class="level-four-camera level-four-camera-one" data-level-four-camera="1" role="img" aria-label="Level 4 security camera 1">
+        <span class="level-four-camera-mount"></span>
+        <span class="level-four-camera-body"><i class="level-four-camera-lens"></i></span>
+        <span class="level-four-camera-cone level-four-cone-one"></span>
+      </div>
+      <div class="level-four-camera level-four-camera-two" data-level-four-camera="2" role="img" aria-label="Level 4 security camera 2">
+        <span class="level-four-camera-mount"></span>
+        <span class="level-four-camera-body"><i class="level-four-camera-lens"></i></span>
+        <span class="level-four-camera-cone level-four-cone-two"></span>
+      </div>
+      <div class="level-four-camera level-four-camera-three" data-level-four-camera="3" role="img" aria-label="Level 4 security camera 3">
+        <span class="level-four-camera-mount"></span>
+        <span class="level-four-camera-body"><i class="level-four-camera-lens"></i></span>
+        <span class="level-four-camera-cone level-four-cone-three"></span>
+      </div>
+
       <div class="player level-four-player" id="level-four-player" role="img" aria-label="Player character in the laser security room">
         <span class="player-shadow"></span>
         <span class="player-body"></span>
@@ -452,9 +468,24 @@
         <span class="player-visor"></span>
       </div>
 
+      <div class="level-four-hack-interface" id="level-four-hack-interface" hidden aria-live="polite">
+        <strong id="level-four-hack-text">PRESS E TO HACK</strong>
+        <div class="level-four-hack-progress" aria-label="Camera hacking progress">
+          <span id="level-four-hack-progress-fill"></span>
+        </div>
+      </div>
+
       <aside class="laser-security-panel" aria-label="Laser security system">
         <div><span>LASER GRID</span><strong>4 ACTIVE</strong></div>
         <div class="laser-status-leds" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="level-four-camera-statuses">
+          <span>CAMERA NETWORK <strong id="level-four-camera-count">0 / 3</strong></span>
+          <div aria-label="Camera hacking status">
+            <i data-level-four-camera-status="1"></i>
+            <i data-level-four-camera-status="2"></i>
+            <i data-level-four-camera-status="3"></i>
+          </div>
+        </div>
       </aside>
 
       <div class="laser-room-status" aria-hidden="true">
