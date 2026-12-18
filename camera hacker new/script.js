@@ -203,6 +203,186 @@ const levelCameraEscapeTimes = {
   level5: 2200
 };
 
+let audioContext = null;
+let musicGain = null;
+let sfxGain = null;
+let ambientNodes = [];
+let musicSequenceTimer = null;
+let musicEnabled = true;
+let soundEnabled = true;
+const detectedSoundLevels = new Set();
+
+try {
+  musicEnabled = localStorage.getItem("cameraHackerMusicEnabled") !== "false";
+  soundEnabled = localStorage.getItem("cameraHackerSoundEnabled") !== "false";
+} catch (error) {
+  // Audio preferences remain valid for the current session.
+}
+
+function getAudioContext() {
+  if (!audioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioContext = new AudioContextClass();
+    musicGain = audioContext.createGain();
+    sfxGain = audioContext.createGain();
+    musicGain.gain.value = 0.22;
+    sfxGain.gain.value = 0.5;
+    musicGain.connect(audioContext.destination);
+    sfxGain.connect(audioContext.destination);
+  }
+  if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+  return audioContext;
+}
+
+function playTone(frequency, duration, options = {}) {
+  const context = getAudioContext();
+  if (!context || !soundEnabled) return;
+  const now = context.currentTime;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = options.type || "square";
+  oscillator.frequency.setValueAtTime(frequency, now);
+  if (options.endFrequency) {
+    oscillator.frequency.exponentialRampToValueAtTime(options.endFrequency, now + duration);
+  }
+  gain.gain.setValueAtTime(options.volume || 0.08, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(sfxGain);
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+
+function playNoise(duration = 0.18, volume = 0.08) {
+  const context = getAudioContext();
+  if (!context || !soundEnabled) return;
+  const buffer = context.createBuffer(1, context.sampleRate * duration, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let index = 0; index < data.length; index += 1) {
+    data[index] = (Math.random() * 2 - 1) * (1 - index / data.length);
+  }
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(volume, context.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
+  source.buffer = buffer;
+  source.connect(gain);
+  gain.connect(sfxGain);
+  source.start();
+}
+
+function playButtonClick() {
+  playTone(880, 0.055, { type: "triangle", volume: 0.035, endFrequency: 660 });
+}
+
+function playCameraDetection() {
+  playTone(420, 0.12, { type: "sawtooth", volume: 0.07, endFrequency: 240 });
+  window.setTimeout(() => playTone(520, 0.12, { type: "square", volume: 0.055, endFrequency: 300 }), 130);
+}
+
+function playSuccessfulHack() {
+  [660, 880, 1320].forEach((frequency, index) => {
+    window.setTimeout(() => playTone(frequency, 0.22, { type: "triangle", volume: 0.08 }), index * 90);
+  });
+}
+
+function playFailedHack() {
+  playTone(180, 0.24, { type: "sawtooth", volume: 0.09, endFrequency: 90 });
+}
+
+function playLaserCollision() {
+  playNoise(0.28, 0.12);
+  playTone(260, 0.28, { type: "sawtooth", volume: 0.11, endFrequency: 55 });
+}
+
+function playLifeLost() {
+  playTone(220, 0.32, { type: "triangle", volume: 0.09, endFrequency: 110 });
+  window.setTimeout(() => playTone(165, 0.28, { type: "triangle", volume: 0.07, endFrequency: 82 }), 180);
+}
+
+function playLevelComplete() {
+  [392, 523.25, 659.25, 783.99].forEach((frequency, index) => {
+    window.setTimeout(() => playTone(frequency, 0.38, { type: "triangle", volume: 0.09 }), index * 110);
+  });
+}
+
+function playGameOver() {
+  [180, 135, 90].forEach((frequency, index) => {
+    window.setTimeout(() => playTone(frequency, 0.45, { type: "sawtooth", volume: 0.08, endFrequency: frequency * 0.55 }), index * 180);
+  });
+}
+
+function startAmbientMusic() {
+  const context = getAudioContext();
+  if (!context || !musicEnabled || musicSequenceTimer) return;
+  const drone = context.createOscillator();
+  const droneGain = context.createGain();
+  const filter = context.createBiquadFilter();
+  const lfo = context.createOscillator();
+  const lfoGain = context.createGain();
+  drone.type = "sawtooth";
+  drone.frequency.value = 55;
+  droneGain.gain.value = 0.018;
+  filter.type = "lowpass";
+  filter.frequency.value = 360;
+  lfo.type = "sine";
+  lfo.frequency.value = 0.12;
+  lfoGain.gain.value = 170;
+  lfo.connect(lfoGain);
+  lfoGain.connect(filter.frequency);
+  drone.connect(filter);
+  filter.connect(droneGain);
+  droneGain.connect(musicGain);
+  drone.start();
+  lfo.start();
+  ambientNodes = [drone, lfo];
+
+  const notes = [110, 130.81, 146.83, 164.81, 130.81, 196, 164.81, 146.83];
+  let noteIndex = 0;
+  musicSequenceTimer = window.setInterval(() => {
+    if (!musicEnabled || !audioContext) return;
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = "triangle";
+    oscillator.frequency.value = notes[noteIndex % notes.length];
+    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    oscillator.connect(gain);
+    gain.connect(musicGain);
+    oscillator.start(now);
+    oscillator.stop(now + 0.44);
+    noteIndex += 1;
+  }, 520);
+}
+
+function stopAmbientMusic() {
+  if (musicSequenceTimer !== null) {
+    window.clearInterval(musicSequenceTimer);
+    musicSequenceTimer = null;
+  }
+  ambientNodes.forEach((node) => {
+    try { node.stop(); } catch (error) { /* Node may already be stopped. */ }
+  });
+  ambientNodes = [];
+}
+
+function updateAudioControls() {
+  const musicToggle = document.querySelector("#music-toggle");
+  const soundToggle = document.querySelector("#sound-toggle");
+  const musicText = document.querySelector("#music-toggle-text");
+  const soundText = document.querySelector("#sound-toggle-text");
+  if (musicToggle) {
+    musicToggle.setAttribute("aria-pressed", String(musicEnabled));
+    if (musicText) musicText.textContent = musicEnabled ? "ON" : "OFF";
+  }
+  if (soundToggle) {
+    soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+    if (soundText) soundText.textContent = soundEnabled ? "ON" : "OFF";
+  }
+}
+
 function getSavedUnlockedLevel() {
   try {
     return Math.max(1, Number(localStorage.getItem("cameraHackerUnlockedLevel")) || 1);
@@ -381,6 +561,7 @@ function showTimerGameOver() {
   stopLevelTimer();
   movementKeys.clear();
   clearCameraEscapeCountdown();
+  playGameOver();
   if (gameOverMessage) {
     gameOverMessage.textContent = `Time limit reached. Retry Level ${activeLifeLevel}.`;
   }
@@ -439,6 +620,8 @@ function getActivePlayerElement() {
 function loseLife(reason = "Camera detected") {
   if (playerLives <= 0) return;
   playerLives -= 1;
+  playLifeLost();
+  if (/laser/i.test(reason)) playLaserCollision();
   if (/laser/i.test(reason)) {
     addScore(-500);
   } else if (/camera|caught|detected/i.test(reason)) {
@@ -467,6 +650,7 @@ function loseLife(reason = "Camera detected") {
     movementKeys.clear();
     stopLevelTimer();
     clearCameraEscapeCountdown();
+    playGameOver();
     if (gameOverMessage) {
       gameOverMessage.textContent = `${reason}. No lives remaining. Retry this mission.`;
     }
@@ -492,6 +676,7 @@ function processCameraEscape(levelId, detected, statusElement, textElement, safe
 
   if (!detected) {
     if (cameraEscapeLevel === levelId) clearCameraEscapeCountdown();
+    detectedSoundLevels.delete(levelId);
     statusElement.classList.remove("detected");
     statusElement.classList.add("safe");
     textElement.textContent = safeText;
@@ -499,10 +684,16 @@ function processCameraEscape(levelId, detected, statusElement, textElement, safe
   }
 
   if (cameraEscapeSuppressUntil[levelId] && Date.now() < cameraEscapeSuppressUntil[levelId]) {
+    detectedSoundLevels.delete(levelId);
     statusElement.classList.remove("detected");
     statusElement.classList.add("safe");
     textElement.textContent = safeText;
     return;
+  }
+
+  if (!detectedSoundLevels.has(levelId)) {
+    detectedSoundLevels.add(levelId);
+    playCameraDetection();
   }
 
   if (cameraEscapeLevel !== levelId) {
@@ -542,6 +733,7 @@ function processCameraEscape(levelId, detected, statusElement, textElement, safe
 function completeLevelOne() {
   if (levelCompleted) return;
 
+  playLevelComplete();
   levelCompleted = true;
   stopLevelTimer();
   activeCompletedLevel = 1;
@@ -669,6 +861,7 @@ function startCameraHack() {
   if (cameraNumber !== expectedCamera) {
     wrongAttempts += 1;
     wrongCameraAttempt = true;
+    playFailedHack();
     hackInterface.hidden = false;
     hackInterface.classList.remove("hacking", "hacked");
     hackInterface.classList.add("error");
@@ -744,6 +937,7 @@ function cancelCameraHack() {
 function completeCameraHack() {
   if (!hackingCamera) return;
 
+  playSuccessfulHack();
   addScore(1000);
   hackingCamera.classList.add("hacked");
   const hackedCamera = hackingCamera;
@@ -1089,6 +1283,7 @@ function cancelLevelTwoCameraHack() {
 function completeLevelTwo() {
   if (levelTwoCompleted) return;
 
+  playLevelComplete();
   levelTwoCompleted = true;
   stopLevelTimer();
   activeCompletedLevel = 2;
@@ -1119,6 +1314,7 @@ function completeLevelTwo() {
 function completeLevelTwoCameraHack() {
   if (!levelTwoHackingCamera) return;
 
+  playSuccessfulHack();
   addScore(1000);
   const hackedCamera = levelTwoHackingCamera;
   const cameraNumber = Number(hackedCamera.dataset.levelCamera);
@@ -1325,6 +1521,7 @@ function startLevelThreeCameraHack() {
 }
 
 function failLevelThreeCameraHack(message = "HACK FAILED - TOO FAR") {
+  playFailedHack();
   if (levelThreeHackFrame !== null) {
     window.cancelAnimationFrame(levelThreeHackFrame);
   }
@@ -1364,6 +1561,7 @@ function updateLevelThreeCameraHack(timestamp) {
 function completeLevelThreeCameraHack() {
   if (!levelThreeHackingCamera) return;
 
+  playSuccessfulHack();
   addScore(1000);
   const hackedCamera = levelThreeHackingCamera;
   hackedCamera.classList.add("hacked");
@@ -1388,6 +1586,7 @@ function completeLevelThreeCameraHack() {
 
 function completeLevelThree() {
   if (levelThreeCompleted) return;
+  playLevelComplete();
   levelThreeCompleted = true;
   stopLevelTimer();
   activeCompletedLevel = 3;
@@ -1679,6 +1878,8 @@ function updateLevelFourCameraHack(timestamp) {
 
 function completeLevelFourCameraHack() {
   if (!levelFourHackingCamera) return;
+
+  playSuccessfulHack();
   addScore(1000);
   const hackedCamera = levelFourHackingCamera;
   const cameraNumber = Number(hackedCamera.dataset.levelFourCamera);
@@ -1939,6 +2140,7 @@ function startLevelFiveCameraHack() {
   const expectedCamera = levelFiveCameraSequence[levelFiveSequenceIndex];
   if (cameraNumber !== expectedCamera) {
     levelFiveWrongAttempts += 1;
+    playFailedHack();
     levelFiveHackInterface.hidden = false;
     levelFiveHackInterface.className = "level-five-hack-interface error";
     levelFiveHackText.textContent = `WRONG CAMERA — TRY CAM ${expectedCamera}`;
@@ -1980,6 +2182,8 @@ function updateLevelFiveCameraHack(timestamp) {
 
 function completeLevelFiveCameraHack() {
   if (!levelFiveHackingCamera) return;
+
+  playSuccessfulHack();
   addScore(1000);
   const hackedCamera = levelFiveHackingCamera;
   const cameraNumber = Number(hackedCamera.dataset.levelFiveCamera);
@@ -2008,6 +2212,7 @@ function completeLevelFiveCameraHack() {
 
 function completeLevelFive() {
   if (levelFiveCompleted) return;
+  playLevelComplete();
   levelFiveCompleted = true;
   stopLevelTimer();
   activeCompletedLevel = 5;
@@ -2068,6 +2273,7 @@ function enterLevelFive() {
 
 function completeLevelFour() {
   if (levelFourCompleted) return;
+  playLevelComplete();
   levelFourCompleted = true;
   stopLevelTimer();
   activeCompletedLevel = 4;
@@ -2558,5 +2764,48 @@ retryLevelButton.addEventListener("click", () => {
   else if (activeLifeLevel === 5) enterLevelFive();
   else enterTrainingRoom();
 });
+
+const musicToggle = document.querySelector("#music-toggle");
+const soundToggle = document.querySelector("#sound-toggle");
+
+if (musicToggle) {
+  musicToggle.addEventListener("click", () => {
+    getAudioContext();
+    musicEnabled = !musicEnabled;
+    try { localStorage.setItem("cameraHackerMusicEnabled", String(musicEnabled)); } catch (error) {}
+    if (musicEnabled) startAmbientMusic();
+    else stopAmbientMusic();
+    updateAudioControls();
+  });
+}
+
+if (soundToggle) {
+  soundToggle.addEventListener("click", () => {
+    getAudioContext();
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem("cameraHackerSoundEnabled", String(soundEnabled)); } catch (error) {}
+    updateAudioControls();
+  });
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("button") && event.target.closest("button") !== musicToggle && event.target.closest("button") !== soundToggle) {
+    playButtonClick();
+  }
+});
+
+["pointerdown", "keydown"].forEach((eventName) => {
+  window.addEventListener(eventName, () => {
+    getAudioContext();
+    if (musicEnabled) startAmbientMusic();
+  }, { once: true });
+});
+
+updateAudioControls();
+if (musicEnabled) {
+  window.addEventListener("load", () => {
+    // Browsers permit ambient playback only after a gesture; the first interaction starts it.
+  }, { once: true });
+}
 
 applySavedProgress();

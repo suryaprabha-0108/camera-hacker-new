@@ -10,6 +10,17 @@
   <script src="script.js" defer></script>
 </head>
 <body>
+  <div class="audio-controls" aria-label="Audio controls">
+    <button class="audio-toggle" id="music-toggle" type="button" aria-pressed="true" title="Toggle background music">
+      <span class="audio-icon" aria-hidden="true">MUSIC</span>
+      <strong id="music-toggle-text">ON</strong>
+    </button>
+    <button class="audio-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Toggle sound effects">
+      <span class="audio-icon" aria-hidden="true">SFX</span>
+      <strong id="sound-toggle-text">ON</strong>
+    </button>
+  </div>
+
   <main class="home-screen" id="home-screen">
     <header class="topbar">
       <a class="wordmark" href="#" aria-label="Camera Hacker home">
