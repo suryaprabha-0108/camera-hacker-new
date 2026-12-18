@@ -499,6 +499,85 @@
     </section>
   </main>
 
+  <main class="level-five-screen" id="level-five-screen" hidden>
+    <header class="training-hud level-five-hud">
+      <div class="hud-level">
+        <span class="hud-label">FINAL DIRECTIVE</span>
+        <strong>LEVEL 5-FINAL MISSION</strong>
+      </div>
+      <span class="movement-hint">WASD / ARROWS TO MOVE</span>
+      <div class="level-five-status" id="level-five-status">
+        <span class="detection-dot"></span>
+        <strong id="level-five-status-text">CONTROL CORE // OFFLINE</strong>
+      </div>
+      <button class="back-menu-button" id="level-five-back-button" type="button">
+        <span aria-hidden="true">←</span> BACK TO MENU
+      </button>
+    </header>
+
+    <section class="final-mission-room" aria-label="Level 5 Final Mission room">
+      <div class="final-ceiling" aria-hidden="true"></div>
+      <div class="final-floor-grid" aria-hidden="true"></div>
+      <div class="final-back-wall" aria-hidden="true"><span>G0331 // FINAL PROTOCOL</span></div>
+
+      <div class="level-five-wall level-five-wall-a" aria-label="Final Mission wall A"></div>
+      <div class="level-five-wall level-five-wall-b" aria-label="Final Mission wall B"></div>
+      <div class="level-five-wall level-five-wall-c" aria-label="Final Mission wall C"></div>
+      <div class="level-five-wall level-five-wall-d" aria-label="Final Mission wall D"></div>
+      <div class="level-five-wall level-five-wall-e" aria-label="Final Mission wall E"></div>
+      <div class="level-five-obstacle level-five-obstacle-a" aria-label="Final Mission obstacle"></div>
+      <div class="level-five-obstacle level-five-obstacle-b" aria-label="Final Mission obstacle"></div>
+      <div class="level-five-obstacle level-five-obstacle-c" aria-label="Final Mission obstacle"></div>
+
+      <aside class="final-control-room" aria-label="Central security control room">
+        <div class="control-room-sign"><span>SECURITY</span><strong>CONTROL</strong></div>
+        <div class="control-room-core" aria-hidden="true"><i></i></div>
+        <div class="control-room-console" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </aside>
+
+      <div class="level-five-camera level-five-camera-one" data-level-five-camera="1" role="img" aria-label="Final Mission security camera 1">
+        <span class="level-five-camera-mount"></span><span class="level-five-camera-body"><i></i></span>
+      </div>
+      <div class="level-five-camera level-five-camera-two" data-level-five-camera="2" role="img" aria-label="Final Mission security camera 2">
+        <span class="level-five-camera-mount"></span><span class="level-five-camera-body"><i></i></span>
+      </div>
+      <div class="level-five-camera level-five-camera-three" data-level-five-camera="3" role="img" aria-label="Final Mission security camera 3">
+        <span class="level-five-camera-mount"></span><span class="level-five-camera-body"><i></i></span>
+      </div>
+      <div class="level-five-camera level-five-camera-four" data-level-five-camera="4" role="img" aria-label="Final Mission security camera 4">
+        <span class="level-five-camera-mount"></span><span class="level-five-camera-body"><i></i></span>
+      </div>
+      <div class="level-five-camera level-five-camera-five" data-level-five-camera="5" role="img" aria-label="Final Mission security camera 5">
+        <span class="level-five-camera-mount"></span><span class="level-five-camera-body"><i></i></span>
+      </div>
+      <div class="level-five-camera level-five-camera-six" data-level-five-camera="6" role="img" aria-label="Final Mission security camera 6">
+        <span class="level-five-camera-mount"></span><span class="level-five-camera-body"><i></i></span>
+      </div>
+
+      <div class="player level-five-player" id="level-five-player" role="img" aria-label="Player character in the Final Mission room">
+        <span class="player-shadow"></span>
+        <span class="player-body"></span>
+        <span class="player-head"></span>
+        <span class="player-visor"></span>
+      </div>
+
+      <aside class="final-security-panel" aria-label="Final Mission camera network">
+        <div><span>FINAL NETWORK</span><strong>6 CAMERAS</strong></div>
+        <div class="final-camera-leds" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p>CORE LINK <strong>STANDBY</strong></p>
+      </aside>
+
+      <div class="final-room-status" aria-hidden="true">
+        <span>SECTOR // 05</span>
+        <span><i></i> FINAL GRID ACTIVE</span>
+      </div>
+    </section>
+  </main>
+
   <dialog class="victory-dialog" id="level-complete-dialog" aria-labelledby="victory-title">
     <div class="victory-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> MISSION STATUS</p>
