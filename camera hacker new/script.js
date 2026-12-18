@@ -54,6 +54,7 @@ const levelThreeHackProgressFill = document.querySelector("#level-three-hack-pro
 const levelThreeCameraCount = document.querySelector("#level-three-camera-count");
 const levelThreeStatus = document.querySelector(".level-three-status");
 const levelFourButton = document.querySelector('[data-level="4"]');
+const levelFiveButton = document.querySelector('[data-level="5"]');
 const levelFourScreen = document.querySelector("#level-four-screen");
 const levelFourBackButton = document.querySelector("#level-four-back-button");
 const levelFourRoom = document.querySelector(".laser-security-room");
@@ -132,6 +133,7 @@ let levelFourHackFrame = null;
 let levelFourHackStartTime = undefined;
 let levelFourStartTime = 0;
 let levelFourCompleted = false;
+let levelFourLaserHits = 0;
 
 function getSavedUnlockedLevel() {
   try {
@@ -186,6 +188,21 @@ function unlockLevelFour() {
   levelFourButton.querySelector(".level-action").innerHTML = 'SELECT LEVEL <span aria-hidden="true">→</span>';
 }
 
+function unlockLevelFive() {
+  try {
+    localStorage.setItem("cameraHackerUnlockedLevel", "5");
+  } catch (error) {
+    // Progress unlock still applies for the current session.
+  }
+
+  if (!levelFiveButton) return;
+  levelFiveButton.disabled = false;
+  levelFiveButton.className = "level-card level-unlocked";
+  levelFiveButton.setAttribute("aria-label", "Select level 5, Final Mission");
+  levelFiveButton.querySelector(".level-status").innerHTML = '<span class="status-dot"></span> UNLOCKED';
+  levelFiveButton.querySelector(".level-action").innerHTML = 'SELECT LEVEL <span aria-hidden="true">→</span>';
+}
+
 function applySavedProgress() {
   const unlockedLevel = getSavedUnlockedLevel();
   if (unlockedLevel >= 2) {
@@ -196,6 +213,9 @@ function applySavedProgress() {
   }
   if (unlockedLevel >= 4) {
     unlockLevelFour();
+  }
+  if (unlockedLevel >= 5) {
+    unlockLevelFive();
   }
 }
 
@@ -1038,6 +1058,14 @@ function completeLevelThree() {
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
   completionScore.textContent = String(score).padStart(4, "0");
   unlockLevelFour();
+  try {
+    localStorage.setItem("cameraHackerLevel3Completion", JSON.stringify({
+      timeMilliseconds: elapsedMilliseconds,
+      score
+    }));
+  } catch (error) {
+    // Completion remains valid even when storage is unavailable.
+  }
   if (levelCompleteDialog && !levelCompleteDialog.open) levelCompleteDialog.showModal();
 }
 
@@ -1140,6 +1168,7 @@ function hasLevelFourLaserCollision() {
 function resetLevelFourAfterLaser() {
   if (levelFourCollisionLocked) return;
   levelFourCollisionLocked = true;
+  levelFourLaserHits += 1;
   cancelLevelFourCameraHack();
   levelFourStatus.classList.add("detected");
   levelFourStatusText.textContent = "LASER DETECTED!";
@@ -1331,11 +1360,21 @@ function completeLevelFour() {
   levelFourPlayer.classList.remove("is-moving");
   const elapsedMilliseconds = Date.now() - levelFourStartTime;
   const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
-  const score = Math.max(100, 10000 - elapsedSeconds * 100);
+  const score = Math.max(100, 10000 - elapsedSeconds * 100 - levelFourLaserHits * 500);
   victoryTitle.innerHTML = "LEVEL 4 <span>COMPLETED!</span>";
   victoryMessage.textContent = "The laser grid and all security cameras have been secured.";
   completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
   completionScore.textContent = String(score).padStart(4, "0");
+  unlockLevelFive();
+  try {
+    localStorage.setItem("cameraHackerLevel4Completion", JSON.stringify({
+      timeMilliseconds: elapsedMilliseconds,
+      score,
+      laserHits: levelFourLaserHits
+    }));
+  } catch (error) {
+    // Completion remains valid even when storage is unavailable.
+  }
   if (levelCompleteDialog && !levelCompleteDialog.open) levelCompleteDialog.showModal();
 }
 
@@ -1352,6 +1391,7 @@ function enterLevelFour() {
   levelFourScreen.hidden = false;
   movementKeys.clear();
   levelFourCollisionLocked = false;
+  levelFourLaserHits = 0;
   resetLevelFourCameras();
   if (levelFourWarningTimer !== null) {
     window.clearTimeout(levelFourWarningTimer);
@@ -1572,8 +1612,7 @@ replayLevelButton.addEventListener("click", () => {
   if (activeCompletedLevel === 2) {
     enterLevelTwo();
   } else if (activeCompletedLevel === 3) {
-    unlockLevelFour();
-    enterLevelFour();
+    enterLevelThree();
   } else if (activeCompletedLevel === 4) {
     enterLevelFour();
   } else {
@@ -1590,7 +1629,13 @@ nextLevelButton.addEventListener("click", () => {
     unlockLevelFour();
     enterLevelFour();
   } else if (activeCompletedLevel === 4) {
-    enterLevelFour();
+    unlockLevelFive();
+    levelScreen.hidden = false;
+    trainingScreen.hidden = true;
+    levelTwoScreen.hidden = true;
+    levelThreeScreen.hidden = true;
+    levelFourScreen.hidden = true;
+    levelMessage.textContent = "LEVEL 5 — FINAL MISSION UNLOCKED";
   } else {
     unlockLevelTwo();
     enterLevelTwo();
@@ -1616,6 +1661,12 @@ levelFourButton.addEventListener("click", () => {
   levelFourButton.classList.add("level-selected");
   levelMessage.textContent = "LEVEL 4 - LASER SECURITY UNLOCKED";
   enterLevelFour();
+});
+
+levelFiveButton.addEventListener("click", () => {
+  if (levelFiveButton.disabled) return;
+  levelFiveButton.classList.add("level-selected");
+  levelMessage.textContent = "LEVEL 5 — FINAL MISSION UNLOCKED";
 });
 
 backMenuButton.addEventListener("click", () => {
