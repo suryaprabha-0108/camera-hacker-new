@@ -101,6 +101,11 @@ const gameOverMessage = document.querySelector("#game-over-message");
 const gameOverReason = document.querySelector("#game-over-reason");
 const gameOverScore = document.querySelector("#game-over-score");
 const gameOverMainMenuButton = document.querySelector("#game-over-main-menu-button");
+const finalVictoryDialog = document.querySelector("#final-victory-dialog");
+const finalTotalScore = document.querySelector("#final-total-score");
+const finalTotalTime = document.querySelector("#final-total-time");
+const replayAllButton = document.querySelector("#replay-all-button");
+const finalMainMenuButton = document.querySelector("#final-main-menu-button");
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -602,6 +607,15 @@ function formatCountdownTime(totalSeconds) {
   const minutes = Math.floor(safeSeconds / 60);
   const seconds = safeSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatFinalTime(totalMilliseconds) {
+  const safeMilliseconds = Math.max(0, Math.round(totalMilliseconds));
+  const totalSeconds = Math.floor(safeMilliseconds / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function updateScoreHud() {
@@ -2349,10 +2363,6 @@ function completeLevelFive() {
   levelFivePlayer.classList.remove("is-moving");
   const elapsedMilliseconds = Date.now() - levelFiveStartTime;
   const score = finalizeLevelScore(elapsedMilliseconds);
-
-  victoryTitle.innerHTML = "LEVEL 5-FINAL MISSION <span>COMPLETED!</span>";
-  victoryMessage.textContent = "All six security cameras have been hacked in the correct sequence.";
-  completionTime.textContent = formatCompletionTime(elapsedMilliseconds);
   try {
     localStorage.setItem("cameraHackerLevel5Completion", JSON.stringify({
       timeMilliseconds: elapsedMilliseconds,
@@ -2363,7 +2373,53 @@ function completeLevelFive() {
   } catch (error) {
     // Completion remains valid even when storage is unavailable.
   }
-  if (levelCompleteDialog && !levelCompleteDialog.open) levelCompleteDialog.showModal();
+  showFinalVictory();
+}
+
+function showFinalVictory() {
+  let levelScores = {};
+  let totalTimeMilliseconds = 0;
+
+  try {
+    levelScores = JSON.parse(localStorage.getItem("cameraHackerLevelScores") || "{}");
+  } catch (error) {
+    levelScores = {};
+  }
+
+  for (let level = 1; level <= 5; level += 1) {
+    try {
+      const completion = JSON.parse(localStorage.getItem(`cameraHackerLevel${level}Completion`) || "null");
+      if (completion && Number.isFinite(Number(completion.timeMilliseconds))) {
+        totalTimeMilliseconds += Number(completion.timeMilliseconds);
+      }
+    } catch (error) {
+      // Missing individual records do not prevent the final screen from opening.
+    }
+  }
+
+  const totalScore = Object.values(levelScores).reduce((sum, score) =>
+    sum + (Number.isFinite(Number(score)) ? Number(score) : 0), 0);
+  const savedTotalScore = Math.max(0, Number.isFinite(totalScore) ? totalScore : 0);
+  const finalProgress = {
+    completed: true,
+    completedAt: new Date().toISOString(),
+    totalScore: savedTotalScore,
+    totalTimeMilliseconds
+  };
+
+  if (finalTotalScore) finalTotalScore.textContent = String(savedTotalScore).padStart(4, "0");
+  if (finalTotalTime) finalTotalTime.textContent = formatFinalTime(totalTimeMilliseconds);
+
+  try {
+    localStorage.setItem("cameraHackerTotalScore", String(savedTotalScore));
+    localStorage.setItem("cameraHackerFinalProgress", JSON.stringify(finalProgress));
+  } catch (error) {
+    // The final victory remains visible even when storage is unavailable.
+  }
+
+  if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
+  if (finalVictoryDialog && !finalVictoryDialog.open) finalVictoryDialog.showModal();
+  updatePauseButtonVisibility();
 }
 
 function enterLevelFive() {
@@ -2691,6 +2747,7 @@ function showHome() {
   setLevelTwoCollisionWarning(false);
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   if (gameOverDialog && gameOverDialog.open) gameOverDialog.close();
+  if (finalVictoryDialog && finalVictoryDialog.open) finalVictoryDialog.close();
   homeScreen.hidden = false;
   levelOneButton.classList.remove("level-selected");
   levelMessage.textContent = "";
@@ -2935,6 +2992,26 @@ if (gameOverDialog) {
   });
 }
 
+if (replayAllButton) {
+  replayAllButton.addEventListener("click", () => {
+    if (finalVictoryDialog && finalVictoryDialog.open) finalVictoryDialog.close();
+    enterTrainingRoom();
+  });
+}
+
+if (finalMainMenuButton) {
+  finalMainMenuButton.addEventListener("click", () => {
+    if (finalVictoryDialog && finalVictoryDialog.open) finalVictoryDialog.close();
+    showHome();
+  });
+}
+
+if (finalVictoryDialog) {
+  finalVictoryDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+  });
+}
+
 const pauseButton = document.querySelector("#pause-button");
 const pauseDialog = document.querySelector("#pause-dialog");
 const resumeButton = document.querySelector("#resume-button");
@@ -2945,6 +3022,7 @@ function updatePauseButtonVisibility() {
   if (!pauseButton) return;
   const modalOpen = (levelCompleteDialog && levelCompleteDialog.open)
     || (gameOverDialog && gameOverDialog.open)
+    || (finalVictoryDialog && finalVictoryDialog.open)
     || (pauseDialog && pauseDialog.open);
   pauseButton.hidden = !(
     (

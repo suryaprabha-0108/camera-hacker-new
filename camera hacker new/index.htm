@@ -53,7 +53,7 @@
             SETTINGS
           </button>
         </div>
-        <p class="phase-note">PHASE 32 <span>/</span> GAME OVER</p>
+        <p class="phase-note">PHASE 33 <span>/</span> FINAL VICTORY</p>
         <p class="message" id="game-message" role="status" aria-live="polite"></p>
       </div>
 
@@ -705,6 +705,43 @@
         </button>
         <button class="button button-primary" id="next-level-button" type="button">
           <span>NEXT LEVEL</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="final-victory-dialog" id="final-victory-dialog" aria-labelledby="final-victory-title">
+    <div class="celebration" aria-hidden="true">
+      <span class="celebration-particle particle-one"></span>
+      <span class="celebration-particle particle-two"></span>
+      <span class="celebration-particle particle-three"></span>
+      <span class="celebration-particle particle-four"></span>
+      <span class="celebration-particle particle-five"></span>
+      <span class="celebration-particle particle-six"></span>
+      <span class="celebration-particle particle-seven"></span>
+      <span class="celebration-particle particle-eight"></span>
+    </div>
+    <div class="final-victory-content">
+      <p class="eyebrow"><span class="eyebrow-line"></span> ALL SYSTEMS SECURED</p>
+      <h2 id="final-victory-title">MISSION <span>COMPLETED!</span></h2>
+      <p class="final-victory-message">Every camera has been hacked. The system is yours.</p>
+      <div class="final-victory-stats" aria-label="Final mission statistics">
+        <div>
+          <span>TOTAL SCORE</span>
+          <strong id="final-total-score">0000</strong>
+        </div>
+        <div>
+          <span>TOTAL COMPLETION TIME</span>
+          <strong id="final-total-time">00:00:00</strong>
+        </div>
+      </div>
+      <div class="final-victory-actions">
+        <button class="button button-secondary" id="replay-all-button" type="button">
+          REPLAY ALL LEVELS
+        </button>
+        <button class="button button-primary" id="final-main-menu-button" type="button">
+          <span>MAIN MENU</span>
           <span class="button-arrow" aria-hidden="true">→</span>
         </button>
       </div>
