@@ -2746,9 +2746,7 @@ function showHome() {
   levelThreeScreen.hidden = true;
   levelFourScreen.hidden = true;
   levelFiveScreen.hidden = true;
-  cancelLevelFiveCameraHack();
   movementKeys.clear();
-  cancelLevelFourCameraHack();
   levelTwoCollisionLocked = false;
   if (levelTwoCollisionTimer !== null) {
     window.clearTimeout(levelTwoCollisionTimer);
@@ -2762,6 +2760,14 @@ function showHome() {
   levelOneButton.classList.remove("level-selected");
   levelMessage.textContent = "";
   gameMessage.textContent = "";
+}
+
+const homeWordmark = document.querySelector(".home-screen .wordmark");
+if (homeWordmark) {
+  homeWordmark.addEventListener("click", (event) => {
+    event.preventDefault();
+    showHome();
+  });
 }
 
 backHomeButton.addEventListener("click", showHome);
