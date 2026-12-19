@@ -213,13 +213,22 @@ let ambientNodes = [];
 let musicSequenceTimer = null;
 let musicEnabled = true;
 let soundEnabled = true;
+let musicVolume = 70;
+let soundVolume = 70;
 const detectedSoundLevels = new Set();
 
 try {
   musicEnabled = localStorage.getItem("cameraHackerMusicEnabled") !== "false";
   soundEnabled = localStorage.getItem("cameraHackerSoundEnabled") !== "false";
+  musicVolume = Math.min(100, Math.max(0, Number(localStorage.getItem("cameraHackerMusicVolume")) || 70));
+  soundVolume = Math.min(100, Math.max(0, Number(localStorage.getItem("cameraHackerSoundVolume")) || 70));
 } catch (error) {
   // Audio preferences remain valid for the current session.
+}
+
+function setAudioVolumes() {
+  if (musicGain) musicGain.gain.setValueAtTime(musicEnabled ? musicVolume / 100 * 0.22 : 0, audioContext.currentTime);
+  if (sfxGain) sfxGain.gain.setValueAtTime(soundEnabled ? soundVolume / 100 * 0.5 : 0, audioContext.currentTime);
 }
 
 function getAudioContext() {
@@ -233,6 +242,7 @@ function getAudioContext() {
     sfxGain.gain.value = 0.5;
     musicGain.connect(audioContext.destination);
     sfxGain.connect(audioContext.destination);
+    setAudioVolumes();
   }
   if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
   return audioContext;
@@ -376,6 +386,10 @@ function updateAudioControls() {
   const soundToggle = document.querySelector("#sound-toggle");
   const musicText = document.querySelector("#music-toggle-text");
   const soundText = document.querySelector("#sound-toggle-text");
+  const settingsMusicToggle = document.querySelector("#settings-music-toggle");
+  const settingsSoundToggle = document.querySelector("#settings-sound-toggle");
+  const settingsMusicState = document.querySelector("#settings-music-state");
+  const settingsSoundState = document.querySelector("#settings-sound-state");
   if (musicToggle) {
     musicToggle.setAttribute("aria-pressed", String(musicEnabled));
     if (musicText) musicText.textContent = musicEnabled ? "ON" : "OFF";
@@ -384,6 +398,15 @@ function updateAudioControls() {
     soundToggle.setAttribute("aria-pressed", String(soundEnabled));
     if (soundText) soundText.textContent = soundEnabled ? "ON" : "OFF";
   }
+  if (settingsMusicToggle) {
+    settingsMusicToggle.setAttribute("aria-pressed", String(musicEnabled));
+    if (settingsMusicState) settingsMusicState.textContent = musicEnabled ? "ON" : "OFF";
+  }
+  if (settingsSoundToggle) {
+    settingsSoundToggle.setAttribute("aria-pressed", String(soundEnabled));
+    if (settingsSoundState) settingsSoundState.textContent = soundEnabled ? "ON" : "OFF";
+  }
+  setAudioVolumes();
 }
 
 function getSavedUnlockedLevel() {
@@ -2939,6 +2962,48 @@ if (pauseMainMenuButton) pauseMainMenuButton.addEventListener("click", goToLevel
 
 const musicToggle = document.querySelector("#music-toggle");
 const soundToggle = document.querySelector("#sound-toggle");
+const settingsButton = document.querySelector("#settings-button");
+const settingsDialog = document.querySelector("#settings-dialog");
+const settingsBackButton = document.querySelector("#settings-back-button");
+const musicVolumeInput = document.querySelector("#music-volume");
+const soundVolumeInput = document.querySelector("#sound-volume");
+const musicVolumeValue = document.querySelector("#music-volume-value");
+const soundVolumeValue = document.querySelector("#sound-volume-value");
+const settingsMusicToggle = document.querySelector("#settings-music-toggle");
+const settingsSoundToggle = document.querySelector("#settings-sound-toggle");
+const fullscreenToggle = document.querySelector("#fullscreen-toggle");
+const fullscreenState = document.querySelector("#fullscreen-state");
+
+function syncSettingsControls() {
+  if (musicVolumeInput) {
+    musicVolumeInput.value = String(musicVolume);
+  }
+  if (soundVolumeInput) {
+    soundVolumeInput.value = String(soundVolume);
+  }
+  if (musicVolumeValue) musicVolumeValue.textContent = `${musicVolume}%`;
+  if (soundVolumeValue) soundVolumeValue.textContent = `${soundVolume}%`;
+  updateAudioControls();
+  updateFullscreenControl();
+}
+
+function saveSetting(key, value) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch (error) {
+    // The setting remains valid for the current session.
+  }
+}
+
+function updateFullscreenControl() {
+  const isFullscreen = Boolean(document.fullscreenElement);
+  if (fullscreenToggle) {
+    fullscreenToggle.setAttribute("aria-pressed", String(isFullscreen));
+  }
+  if (fullscreenState) {
+    fullscreenState.textContent = isFullscreen ? "ON" : "OFF";
+  }
+}
 
 if (musicToggle) {
   musicToggle.addEventListener("click", () => {
@@ -2959,6 +3024,82 @@ if (soundToggle) {
     updateAudioControls();
   });
 }
+
+if (settingsButton && settingsDialog) {
+  settingsButton.addEventListener("click", () => {
+    syncSettingsControls();
+    settingsDialog.showModal();
+  });
+}
+
+if (settingsBackButton && settingsDialog) {
+  settingsBackButton.addEventListener("click", () => settingsDialog.close());
+}
+
+if (settingsDialog) {
+  settingsDialog.addEventListener("click", (event) => {
+    if (event.target === settingsDialog) settingsDialog.close();
+  });
+}
+
+if (musicVolumeInput) {
+  musicVolumeInput.addEventListener("input", () => {
+    musicVolume = Math.min(100, Math.max(0, Number(musicVolumeInput.value) || 0));
+    if (musicVolumeValue) musicVolumeValue.textContent = `${musicVolume}%`;
+    saveSetting("cameraHackerMusicVolume", musicVolume);
+    getAudioContext();
+    setAudioVolumes();
+  });
+}
+
+if (soundVolumeInput) {
+  soundVolumeInput.addEventListener("input", () => {
+    soundVolume = Math.min(100, Math.max(0, Number(soundVolumeInput.value) || 0));
+    if (soundVolumeValue) soundVolumeValue.textContent = `${soundVolume}%`;
+    saveSetting("cameraHackerSoundVolume", soundVolume);
+    getAudioContext();
+    setAudioVolumes();
+  });
+}
+
+if (settingsMusicToggle) {
+  settingsMusicToggle.addEventListener("click", () => {
+    getAudioContext();
+    musicEnabled = !musicEnabled;
+    saveSetting("cameraHackerMusicEnabled", musicEnabled);
+    if (musicEnabled) startAmbientMusic();
+    else stopAmbientMusic();
+    updateAudioControls();
+  });
+}
+
+if (settingsSoundToggle) {
+  settingsSoundToggle.addEventListener("click", () => {
+    getAudioContext();
+    soundEnabled = !soundEnabled;
+    saveSetting("cameraHackerSoundEnabled", soundEnabled);
+    updateAudioControls();
+  });
+}
+
+if (fullscreenToggle) {
+  fullscreenToggle.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        saveSetting("cameraHackerFullscreen", false);
+      } else {
+        await document.documentElement.requestFullscreen();
+        saveSetting("cameraHackerFullscreen", true);
+      }
+    } catch (error) {
+      // Fullscreen availability depends on browser and user gesture.
+      updateFullscreenControl();
+    }
+  });
+}
+
+document.addEventListener("fullscreenchange", updateFullscreenControl);
 
 document.addEventListener("click", (event) => {
   if (event.target.closest("button") && event.target.closest("button") !== musicToggle && event.target.closest("button") !== soundToggle) {

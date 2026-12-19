@@ -49,8 +49,11 @@
           <button class="button button-secondary" id="how-to-play-button" type="button">
             HOW TO PLAY
           </button>
+          <button class="button button-secondary" id="settings-button" type="button">
+            SETTINGS
+          </button>
         </div>
-        <p class="phase-note">PHASE 02 <span>/</span> LEVEL SELECTION</p>
+        <p class="phase-note">PHASE 31 <span>/</span> GAME SETTINGS</p>
         <p class="message" id="game-message" role="status" aria-live="polite"></p>
       </div>
 
@@ -706,6 +709,55 @@
       <p>Use <strong>Back to Home</strong> to return to the main screen. Level selection is the start of the mission system.</p>
       <button class="button button-primary dialog-close" id="close-dialog-button" type="button">
         <span>GOT IT</span><span class="button-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-content">
+      <p class="eyebrow"><span class="eyebrow-line"></span> SYSTEM CONFIGURATION</p>
+      <h2 id="settings-title">SETTINGS</h2>
+
+      <div class="settings-section">
+        <div class="settings-row">
+          <div>
+            <label for="music-volume">MUSIC VOLUME</label>
+            <span class="settings-value" id="music-volume-value">70%</span>
+          </div>
+          <input id="music-volume" type="range" min="0" max="100" step="1" value="70">
+        </div>
+        <button class="settings-toggle" id="settings-music-toggle" type="button" aria-pressed="true">
+          <span>BACKGROUND MUSIC</span><strong id="settings-music-state">ON</strong>
+        </button>
+
+        <div class="settings-row">
+          <div>
+            <label for="sound-volume">SOUND VOLUME</label>
+            <span class="settings-value" id="sound-volume-value">70%</span>
+          </div>
+          <input id="sound-volume" type="range" min="0" max="100" step="1" value="70">
+        </div>
+        <button class="settings-toggle" id="settings-sound-toggle" type="button" aria-pressed="true">
+          <span>SOUND EFFECTS</span><strong id="settings-sound-state">ON</strong>
+        </button>
+      </div>
+
+      <button class="settings-toggle settings-fullscreen" id="fullscreen-toggle" type="button" aria-pressed="false">
+        <span>FULL SCREEN</span><strong id="fullscreen-state">OFF</strong>
+      </button>
+
+      <div class="keyboard-instructions" aria-label="Keyboard controls">
+        <h3>KEYBOARD CONTROLS</h3>
+        <div class="key-grid">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span></div>
+          <div><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span>MOVE</span></div>
+          <div><kbd>E</kbd><span>HACK</span></div>
+          <div><kbd>ESC</kbd><span>PAUSE</span></div>
+        </div>
+      </div>
+
+      <button class="button button-secondary settings-back" id="settings-back-button" type="button">
+        <span aria-hidden="true">←</span> BACK
       </button>
     </div>
   </dialog>

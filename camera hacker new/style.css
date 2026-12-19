@@ -2238,6 +2238,160 @@ h1 span {
   margin-top: 12px;
 }
 
+.settings-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  color: var(--text);
+  border: 1px solid rgba(57, 199, 255, 0.68);
+  border-radius: 3px;
+  background: rgba(12, 19, 26, 0.98);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 42px rgba(57, 199, 255, 0.12);
+}
+
+.settings-dialog::backdrop {
+  background: rgba(2, 6, 9, 0.82);
+  backdrop-filter: blur(7px);
+}
+
+.settings-content {
+  padding: clamp(24px, 5vw, 38px);
+  overflow-y: auto;
+}
+
+.settings-content h2 {
+  margin: 0 0 24px;
+  font-size: clamp(36px, 8vw, 52px);
+  letter-spacing: -0.07em;
+}
+
+.settings-section {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 150px minmax(160px, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.settings-row > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-row label,
+.settings-toggle span,
+.keyboard-instructions h3 {
+  color: #aab9c0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.settings-value {
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.settings-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.settings-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(8, 13, 18, 0.66);
+  cursor: pointer;
+}
+
+.settings-toggle strong {
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.settings-toggle[aria-pressed="false"] strong {
+  color: #71818a;
+}
+
+.settings-toggle:hover,
+.settings-toggle:focus-visible {
+  border-color: var(--green);
+  outline: none;
+}
+
+.settings-fullscreen {
+  margin: 12px 0;
+}
+
+.keyboard-instructions {
+  margin: 18px 0 22px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: rgba(8, 13, 18, 0.48);
+}
+
+.keyboard-instructions h3 {
+  margin: 0 0 14px;
+  color: var(--green);
+}
+
+.key-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.key-grid div {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 5px;
+}
+
+.key-grid span {
+  margin-left: 6px;
+  color: #91a1a8;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+kbd {
+  display: inline-flex;
+  min-width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  border: 1px solid rgba(190, 213, 221, 0.32);
+  border-bottom-width: 3px;
+  border-radius: 3px;
+  background: #101820;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.settings-back {
+  width: 100%;
+}
+
 @keyframes rotate {
   to {
     transform: translate(-50%, -50%) rotate(360deg);
@@ -3937,6 +4091,15 @@ h1 span {
 }
 
 @media (max-width: 420px) {
+  .settings-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .key-grid {
+    grid-template-columns: 1fr;
+  }
+
   .system-status {
     font-size: 9px;
   }
