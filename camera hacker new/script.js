@@ -908,6 +908,7 @@ function resetCameraSequence() {
   sequenceIndex = 0;
   wrongAttempts = 0;
   levelCompleted = false;
+  cancelCameraHack();
   sequencePanel.classList.remove("error", "completed");
   cameras.forEach((camera) => {
     camera.classList.remove("hacked");
@@ -2423,13 +2424,14 @@ function showFinalVictory() {
 }
 
 function enterLevelFive() {
-  resetLevelLives(5);
-  startLevelTimer(5);
   if (getSavedUnlockedLevel() < 5) {
+    stopLevelTimer();
     levelMessage.textContent = "COMPLETE LEVEL 4 TO UNLOCK LEVEL 5";
     levelScreen.hidden = false;
     return;
   }
+  resetLevelLives(5);
+  startLevelTimer(5);
 
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
@@ -2483,12 +2485,13 @@ function completeLevelFour() {
 }
 
 function enterLevelFour() {
-  resetLevelLives(4);
-  startLevelTimer(4);
   if (getSavedUnlockedLevel() < 4) {
+    stopLevelTimer();
     levelMessage.textContent = "COMPLETE LEVEL 3 TO UNLOCK LEVEL 4";
     return;
   }
+  resetLevelLives(4);
+  startLevelTimer(4);
 
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
@@ -2521,12 +2524,13 @@ function enterLevelFour() {
 }
 
 function enterLevelThree() {
-  resetLevelLives(3);
-  startLevelTimer(3);
   if (getSavedUnlockedLevel() < 3) {
+    stopLevelTimer();
     levelMessage.textContent = "COMPLETE LEVEL 2 TO UNLOCK LEVEL 3";
     return;
   }
+  resetLevelLives(3);
+  startLevelTimer(3);
 
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
@@ -2549,12 +2553,13 @@ function enterLevelThree() {
 }
 
 function enterLevelTwo() {
-  resetLevelLives(2);
-  startLevelTimer(2);
   if (getSavedUnlockedLevel() < 2) {
+    stopLevelTimer();
     levelMessage.textContent = "COMPLETE LEVEL 1 TO UNLOCK LEVEL 2";
     return;
   }
+  resetLevelLives(2);
+  startLevelTimer(2);
 
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
@@ -2730,6 +2735,11 @@ function showHome() {
   if (pauseDialog && pauseDialog.open) pauseDialog.close();
   clearCameraEscapeCountdown();
   stopLevelTimer();
+  cancelCameraHack();
+  cancelLevelTwoCameraHack();
+  cancelLevelThreeCameraHack();
+  cancelLevelFourCameraHack();
+  cancelLevelFiveCameraHack();
   levelScreen.hidden = true;
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = true;
@@ -2828,6 +2838,7 @@ levelFiveButton.addEventListener("click", () => {
 backMenuButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
   stopLevelTimer();
+  cancelCameraHack();
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
   trainingScreen.hidden = true;
   movementKeys.clear();
@@ -2837,6 +2848,7 @@ backMenuButton.addEventListener("click", () => {
 levelTwoBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
   stopLevelTimer();
+  cancelLevelTwoCameraHack();
   levelTwoScreen.hidden = true;
   movementKeys.clear();
   levelTwoPlayer.classList.remove("is-moving");
@@ -2852,6 +2864,7 @@ levelTwoBackButton.addEventListener("click", () => {
 levelThreeBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
   stopLevelTimer();
+  cancelLevelThreeCameraHack();
   levelThreeScreen.hidden = true;
   movementKeys.clear();
   levelThreePlayer.classList.remove("is-moving");
@@ -2861,9 +2874,9 @@ levelThreeBackButton.addEventListener("click", () => {
 levelFourBackButton.addEventListener("click", () => {
   clearCameraEscapeCountdown();
   stopLevelTimer();
+  cancelLevelFourCameraHack();
   levelFourScreen.hidden = true;
   movementKeys.clear();
-  cancelLevelFourCameraHack();
   levelFourPlayer.classList.remove("is-moving");
   levelScreen.hidden = false;
 });
@@ -2887,6 +2900,10 @@ levelFiveBackButton.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (event) => {
+  const modalOpen = [howToPlayDialog, settingsDialog, gameOverDialog, levelCompleteDialog, finalVictoryDialog]
+    .some((dialog) => dialog && dialog.open);
+  if (modalOpen) return;
+
   if (event.code === "Escape" && !event.repeat) {
     event.preventDefault();
     if (gamePaused) resumeGameplay();
@@ -2942,6 +2959,12 @@ window.addEventListener("blur", () => {
   if (levelThreePlayer) levelThreePlayer.classList.remove("is-moving");
   if (levelFourPlayer) levelFourPlayer.classList.remove("is-moving");
   if (levelFivePlayer) levelFivePlayer.classList.remove("is-moving");
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    pauseGameplay();
+  }
 });
 
 window.addEventListener("resize", () => {
@@ -3041,6 +3064,11 @@ function goToLevelMenuFromPause() {
   stopLevelTimer();
   clearCameraEscapeCountdown();
   movementKeys.clear();
+  cancelCameraHack();
+  cancelLevelTwoCameraHack();
+  cancelLevelThreeCameraHack();
+  cancelLevelFourCameraHack();
+  cancelLevelFiveCameraHack();
   if (pauseDialog && pauseDialog.open) pauseDialog.close();
   trainingScreen.hidden = true;
   levelTwoScreen.hidden = true;
