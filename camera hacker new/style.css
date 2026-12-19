@@ -3464,6 +3464,57 @@ kbd {
   color: #9aabb4;
   font-family: var(--mono);
   font-size: 10px;
+  line-height: 1.7;
+}
+
+.game-over-failure,
+.game-over-score {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid rgba(255, 70, 83, 0.28);
+  background: rgba(255, 70, 83, 0.055);
+}
+
+.game-over-failure span,
+.game-over-score span {
+  color: #9aabb4;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.game-over-failure strong {
+  color: #ff7b83;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.game-over-score {
+  border-color: rgba(164, 255, 104, 0.22);
+  background: rgba(164, 255, 104, 0.035);
+}
+
+.game-over-score strong {
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 34px;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 18px rgba(164, 255, 104, 0.22);
+}
+
+.game-over-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.game-over-actions .button {
+  width: 100%;
+  gap: 12px;
 }
 
 @keyframes life-loss-flash {
@@ -4091,6 +4142,10 @@ kbd {
 }
 
 @media (max-width: 420px) {
+  .game-over-actions {
+    grid-template-columns: 1fr;
+  }
+
   .settings-row {
     grid-template-columns: 1fr;
     gap: 8px;

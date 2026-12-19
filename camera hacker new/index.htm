@@ -53,7 +53,7 @@
             SETTINGS
           </button>
         </div>
-        <p class="phase-note">PHASE 31 <span>/</span> GAME SETTINGS</p>
+        <p class="phase-note">PHASE 32 <span>/</span> GAME OVER</p>
         <p class="message" id="game-message" role="status" aria-live="polite"></p>
       </div>
 
@@ -663,11 +663,24 @@
     <div class="game-over-content">
       <p class="eyebrow"><span class="eyebrow-line"></span> SYSTEM FAILURE</p>
       <h2 id="game-over-title">GAME <span>OVER</span></h2>
-      <p id="game-over-message">No lives remaining. Re-enter the mission and try again.</p>
-      <button class="button button-primary" id="retry-level-button" type="button">
-        <span>RETRY LEVEL</span>
-        <span class="button-arrow" aria-hidden="true">→</span>
-      </button>
+      <div class="game-over-failure">
+        <span>FAILURE REASON</span>
+        <strong id="game-over-reason">No lives remaining.</strong>
+      </div>
+      <p id="game-over-message">Re-enter the mission and try again.</p>
+      <div class="game-over-score" aria-label="Final score">
+        <span>FINAL SCORE</span>
+        <strong id="game-over-score">0000</strong>
+      </div>
+      <div class="game-over-actions">
+        <button class="button button-secondary" id="game-over-main-menu-button" type="button">
+          MAIN MENU
+        </button>
+        <button class="button button-primary" id="retry-level-button" type="button">
+          <span>RETRY LEVEL</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
   </dialog>
 

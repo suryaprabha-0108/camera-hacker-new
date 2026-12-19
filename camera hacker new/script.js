@@ -98,6 +98,9 @@ const victoryMessage = document.querySelector(".victory-message");
 const gameOverDialog = document.querySelector("#game-over-dialog");
 const retryLevelButton = document.querySelector("#retry-level-button");
 const gameOverMessage = document.querySelector("#game-over-message");
+const gameOverReason = document.querySelector("#game-over-reason");
+const gameOverScore = document.querySelector("#game-over-score");
+const gameOverMainMenuButton = document.querySelector("#game-over-main-menu-button");
 
 const movementKeys = new Set();
 const movementKeyCodes = new Set([
@@ -673,11 +676,7 @@ function showTimerGameOver() {
   stopLevelTimer();
   movementKeys.clear();
   clearCameraEscapeCountdown();
-  playGameOver();
-  if (gameOverMessage) {
-    gameOverMessage.textContent = `Time limit reached. Retry Level ${activeLifeLevel}.`;
-  }
-  if (gameOverDialog && !gameOverDialog.open) gameOverDialog.showModal();
+  showGameOver(`Time limit reached on Level ${activeLifeLevel}`, "The mission clock reached 00:00.");
 }
 
 function startLevelTimer(levelNumber) {
@@ -705,6 +704,22 @@ function updateLifeHud() {
   const strong = hud.querySelector("strong");
   if (strong) strong.textContent = String(playerLives);
   hud.classList.toggle("life-lost", false);
+}
+
+function showGameOver(reason, detail) {
+  gamePaused = false;
+  document.body.classList.remove("game-paused");
+  movementKeys.clear();
+  stopLevelTimer();
+  clearCameraEscapeCountdown();
+  playGameOver();
+  if (gameOverReason) gameOverReason.textContent = reason;
+  if (gameOverMessage) gameOverMessage.textContent = detail;
+  if (gameOverScore) {
+    gameOverScore.textContent = String(Math.max(0, currentLevelScore)).padStart(4, "0");
+  }
+  if (gameOverDialog && !gameOverDialog.open) gameOverDialog.showModal();
+  updatePauseButtonVisibility();
 }
 
 function getActivePlayerElement() {
@@ -748,11 +763,7 @@ function loseLife(reason = "Camera detected") {
     movementKeys.clear();
     stopLevelTimer();
     clearCameraEscapeCountdown();
-    playGameOver();
-    if (gameOverMessage) {
-      gameOverMessage.textContent = `${reason}. No lives remaining. Retry this mission.`;
-    }
-    if (gameOverDialog && !gameOverDialog.open) gameOverDialog.showModal();
+    showGameOver(reason, "No lives remaining. Re-enter the mission and try again.");
   }
 }
 
@@ -2679,6 +2690,7 @@ function showHome() {
   }
   setLevelTwoCollisionWarning(false);
   if (levelCompleteDialog && levelCompleteDialog.open) levelCompleteDialog.close();
+  if (gameOverDialog && gameOverDialog.open) gameOverDialog.close();
   homeScreen.hidden = false;
   levelOneButton.classList.remove("level-selected");
   levelMessage.textContent = "";
@@ -2899,12 +2911,29 @@ howToPlayDialog.addEventListener("click", (event) => {
 
 retryLevelButton.addEventListener("click", () => {
   if (gameOverDialog && gameOverDialog.open) gameOverDialog.close();
+  gamePaused = false;
+  document.body.classList.remove("game-paused");
+  clearCameraEscapeCountdown();
+  stopLevelTimer();
   if (activeLifeLevel === 2) enterLevelTwo();
   else if (activeLifeLevel === 3) enterLevelThree();
   else if (activeLifeLevel === 4) enterLevelFour();
   else if (activeLifeLevel === 5) enterLevelFive();
   else enterTrainingRoom();
 });
+
+if (gameOverMainMenuButton) {
+  gameOverMainMenuButton.addEventListener("click", () => {
+    if (gameOverDialog && gameOverDialog.open) gameOverDialog.close();
+    showHome();
+  });
+}
+
+if (gameOverDialog) {
+  gameOverDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+  });
+}
 
 const pauseButton = document.querySelector("#pause-button");
 const pauseDialog = document.querySelector("#pause-dialog");
